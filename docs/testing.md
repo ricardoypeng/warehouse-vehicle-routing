@@ -6,8 +6,8 @@
 
 | 层级 | 入口 | 用途 |
 | --- | --- | --- |
-| 后端自动化测试 | [main.py](../main.py) 的 `self-test` 命令 | 执行 148 个 Python unittest 用例，检查实体、移动、任务、算法、参数、HTTP 和并行执行 |
-| 浏览器回归测试 | [浏览器脚本目录](../tests/) 中的 `browser_*.cjs` | 使用真实浏览器检查交互、参数编辑、事件、列表展开和渲染稳定性；不计入 148 个 Python 用例 |
+| 后端自动化测试 | [main.py](../main.py) 的 `self-test` 命令 | 执行 160 个 Python unittest 用例，检查实体、移动、任务、算法、参数、HTTP 和并行执行 |
+| 浏览器回归测试 | [浏览器脚本目录](../tests/) 中的 `browser_*.cjs` | 使用真实浏览器检查交互、参数编辑、事件、列表展开和渲染稳定性；不计入 160 个 Python 用例 |
 | 算法启动检查 | [Registry](../framework/registry.py) | 导入候选算法并运行小型场景，仅将通过的算法加入可选列表 |
 | 静态类型检查 | [Python 源码](../framework/) 及算法、入口和测试 | 检查类型契约；与运行测试分开执行，不证明运行逻辑或算法效果 |
 
@@ -33,7 +33,7 @@
 - 距离数组缓存与候选路线缓存使用不同数据结构、计费规则和调用位置，需要各自验证。
 - 后端 JSON 正确与浏览器实际展示正确需要分别验证；播放竞态和绘制稳定性也不由基础点击检查替代。
 
-[测试夹具目录](../tests/) 中的 `probe_*.py` 提供故意出错、挂起、慢速推进和显式等待的算法，不计入 148 个 unittest 方法。删除夹具会失去对应失败路径的可重复触发方式。
+[测试夹具目录](../tests/) 中的 `probe_*.py` 提供故意出错、挂起、慢速推进和显式等待的算法，不计入 160 个 unittest 方法。删除夹具会失去对应失败路径的可重复触发方式。
 
 | 变更范围 | 建议验证 |
 | --- | --- |
@@ -88,6 +88,25 @@
 | `test_real_cargo_lifecycle_and_snapshot` | 单车单任务，装卸时间非零 | 检查装货、运输、卸货及完成阶段的载货状态与快照信息 |
 | `test_same_cell_reassignment_preserves_task_timeline` | 上一单终点等于下一单起点，装卸时间分别为 0、1、2 tick | 原地接单的 pickup_tick 等于 assigned_tick，保留当前 tick 服务规则，全部任务时间戳单调 |
 | `test_delayed_release_and_service_zero` | 按间隔发布任务，装卸时间为 0 | 后续任务不会提前发布，零服务时间场景可以完成 |
+
+### 匈牙利任务分配：12 个
+
+源码：[test_assignment_hungarian.py](../tests/test_assignment_hungarian.py)。
+
+| 用例 | 场景或操作 | 预期行为 |
+| --- | --- | --- |
+| `test_global_pickup_minimum_beats_greedy` | 两辆车到两个取货点的成本为 `[[1, 2], [2, 100]]`，Greedy 先取距离 1 | 匈牙利交叉配对得到总成本 4；把较优配对改为不可达后仍优先最大化可达配对数 |
+| `test_directed_rectangular_matching_agrees_with_exhaustive_search` | 3 车 6 任务、6 车 3 任务两种矩形方向，包含不可达与重复取货点 | 结果与穷举的（配对数最大、总距离最小）最优值一致，重复调用结果稳定 |
+| `test_shared_exit_ties_use_release_order_and_busy_fleet_skips_bfs` | 两车共享停车出口、三个任务共享取货点且发布时间不同；随后全车忙碌 | 并列沿发布时间和任务 ID 顺序分配；全车忙碌时返回空提案且不调用 BFS |
+| `test_task_major_candidate_pruning_preserves_optimum` | 40 车、6 个任务（任务数少于车辆数，任务作为行） | 候选列裁剪后求解，分配总成本等于完整矩阵最优值，候选列数不超过行数的平方 |
+| `test_column_side_cost_rows_preserve_optimum` | 3 辆不同格点的车、4 个任务分属 2 个取货格（行格点数大于列格点数） | 走列侧反向建表分支，按列格点各做 1 次距离表查询；分配结果与穷举（配对数最大、总距离最小）一致 |
+| `test_grouped_assignment_scales_to_distributed_fleet` | 6×6 货架、512 辆分散车辆、10,000 个待派任务，任务种子 0/1/3 | 种子 0 走容量放松直接分配，种子 1/3 在取货点容量模型上补槽求解；均不展开任务级矩阵，容量不超限且总距离不低于下界 |
+| `test_capacity_conflicts_match_task_level_optimum` | 车辆集中在 2 个起点、任务取货点互不相同，独立分配必然超出容量 | 容量模型求解结果与任务级精确求解的（配对数、总距离）一致 |
+| `test_shared_parking_exit_uses_single_cost_row` | 512 辆车共用同一停车出口、10,000 个待派任务 | 单成本行快路径直接选最近任务，不调用任务级矩阵求解或容量列生成；总距离等于最近 512 个任务的距离和 |
+| `test_mixed_start_supplies_avoid_row_expansion` | 511 辆车停在同一出口、1 辆车在场内返回，待派任务 512 和 10,000 | 按起点聚合供给求解，不展开任务矩阵也不调用逐车容量列生成；512 任务时总距离与任务级精确求解一致 |
+| `test_transport_rows_match_capacity_solver` | 含重复成本行、不可达边和容量上限的小矩阵 | 聚合运输求解与逐车容量求解得到相同的最大配对数与最小总成本 |
+| `test_capacity_solver_adds_slots_and_matches_optimum` | 8 行 × 6 取货组、初始槽位不足的确定性成本矩阵 | 容量求解至少追加一轮槽位，最终 8 个配对、总成本 22 |
+| `test_group_distances_search_from_smaller_side` | 4 个不同车辆起点、所有任务共享同一取货点 | 分组距离从取货点做 1 次反向表查询，距离与独立参考一致 |
 
 ### Greedy 分配：6 个
 
