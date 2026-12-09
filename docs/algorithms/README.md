@@ -15,6 +15,7 @@
 | --- | --- | --- |
 | `fifo` | [FIFO](assignment/fifo.md) | 按车辆 ID、任务发布时间和任务 ID 配对 |
 | `road_greedy` | [RoadGreedy](assignment/road_greedy.md) | 按有向取货距离贪心匹配，用分组和最小堆维护候选 |
+| `hungarian` | [匈牙利算法](assignment/hungarian.md) | 先最大化可达配对数，再最小化总取货距离 |
 
 ## 移动规划 Planning
 

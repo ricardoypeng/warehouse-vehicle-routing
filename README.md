@@ -51,6 +51,7 @@ python -m pip install -r requirements-cuda.txt
 
 ```shell
 python -B main.py run --assignment road_greedy --planning shortest_path --vehicles 8 --tasks 24 --ticks 3000
+python -B main.py run --assignment hungarian --planning shortest_path --vehicles 8 --tasks 24 --ticks 3000
 python -B main.py run --planning matrix_routes --device cuda --vehicles 20 --tasks 400
 python -B main.py batch --planning traffic_aware --seeds 0 1 2 3 --workers 4 --vehicles 12 --tasks 200
 python -B main.py self-test

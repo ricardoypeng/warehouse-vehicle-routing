@@ -33,6 +33,7 @@ from framework.server import MAX_SESSIONS, Server, Session
 BUILT_IN_ALGORITHMS = {
     ("assignment", "fifo"),
     ("assignment", "road_greedy"),
+    ("assignment", "hungarian"),
     ("planning", "shortest_path"),
     ("planning", "traffic_aware"),
     ("planning", "matrix_routes"),
@@ -597,6 +598,7 @@ class DiscoveryAndAPITests(unittest.TestCase):
 
         try:
             catalog = request("/api/algorithms")
+            self.assertIn("hungarian", {entry["id"] for entry in catalog["categories"]["assignment"]})
             planning_ids = {entry["id"] for entry in catalog["categories"]["planning"]}
             self.assertTrue({"shortest_path", "traffic_aware", "matrix_routes"} <= planning_ids)
             a = request("/api/worlds", "POST", {"config": {"tasks": 4, "vehicles": 2, "device": "cpu"}})
