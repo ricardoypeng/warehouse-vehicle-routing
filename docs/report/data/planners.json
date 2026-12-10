@@ -1,0 +1,151 @@
+{
+ "environment": {
+  "python": "3.15.2",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "requested_ticks": 4000,
+  "tasks": 1000
+ },
+ "summary": {
+  "shortest_path": {
+   "20": {
+    "pass": "3/3",
+    "mean_completed": 1000.0,
+    "median_finished_tick": 1567,
+    "congestion_pct": 0.95,
+    "utilization_pct": 6.8,
+    "fleet_wait_pct": 3.5,
+    "median_sim_seconds": 0.54
+   },
+   "40": {
+    "pass": "3/3",
+    "mean_completed": 1000.0,
+    "median_finished_tick": 895,
+    "congestion_pct": 3.45,
+    "utilization_pct": 12.67,
+    "fleet_wait_pct": 7.8,
+    "median_sim_seconds": 0.42
+   },
+   "60": {
+    "pass": "2/3",
+    "mean_completed": 742.7,
+    "median_finished_tick": 719.5,
+    "congestion_pct": 20.89,
+    "utilization_pct": 20.34,
+    "fleet_wait_pct": 73.5,
+    "median_sim_seconds": 0.39
+   },
+   "80": {
+    "pass": "0/3",
+    "mean_completed": 614.0,
+    "median_finished_tick": null,
+    "congestion_pct": 28.75,
+    "utilization_pct": 25.38,
+    "fleet_wait_pct": 87.9,
+    "median_sim_seconds": 2.24
+   },
+   "100": {
+    "pass": "0/3",
+    "mean_completed": 264.0,
+    "median_finished_tick": null,
+    "congestion_pct": 37.12,
+    "utilization_pct": 31.94,
+    "fleet_wait_pct": 90.2,
+    "median_sim_seconds": 2.69
+   }
+  },
+  "traffic_aware": {
+   "20": {
+    "pass": "3/3",
+    "mean_completed": 1000.0,
+    "median_finished_tick": 1643,
+    "congestion_pct": 0.81,
+    "utilization_pct": 6.67,
+    "fleet_wait_pct": 2.8,
+    "median_sim_seconds": 0.79
+   },
+   "40": {
+    "pass": "3/3",
+    "mean_completed": 1000.0,
+    "median_finished_tick": 924,
+    "congestion_pct": 3.28,
+    "utilization_pct": 12.41,
+    "fleet_wait_pct": 6.7,
+    "median_sim_seconds": 0.71
+   },
+   "60": {
+    "pass": "3/3",
+    "mean_completed": 1000.0,
+    "median_finished_tick": 722,
+    "congestion_pct": 6.24,
+    "utilization_pct": 17.24,
+    "fleet_wait_pct": 10.9,
+    "median_sim_seconds": 0.77
+   },
+   "80": {
+    "pass": "0/3",
+    "mean_completed": 575.0,
+    "median_finished_tick": null,
+    "congestion_pct": 31.81,
+    "utilization_pct": 26.72,
+    "fleet_wait_pct": 92.1,
+    "median_sim_seconds": 21.92
+   },
+   "100": {
+    "pass": "0/3",
+    "mean_completed": 282.7,
+    "median_finished_tick": null,
+    "congestion_pct": 35.11,
+    "utilization_pct": 29.89,
+    "fleet_wait_pct": 85.3,
+    "median_sim_seconds": 24.89
+   }
+  },
+  "matrix_routes": {
+   "20": {
+    "pass": "3/3",
+    "mean_completed": 1000.0,
+    "median_finished_tick": 1558,
+    "congestion_pct": 1.0,
+    "utilization_pct": 6.88,
+    "fleet_wait_pct": 3.5,
+    "median_sim_seconds": 1.38
+   },
+   "40": {
+    "pass": "3/3",
+    "mean_completed": 1000.0,
+    "median_finished_tick": 890,
+    "congestion_pct": 3.53,
+    "utilization_pct": 12.78,
+    "fleet_wait_pct": 7.5,
+    "median_sim_seconds": 1.35
+   },
+   "60": {
+    "pass": "3/3",
+    "mean_completed": 1000.0,
+    "median_finished_tick": 711,
+    "congestion_pct": 6.71,
+    "utilization_pct": 17.59,
+    "fleet_wait_pct": 11.7,
+    "median_sim_seconds": 1.49
+   },
+   "80": {
+    "pass": "3/3",
+    "mean_completed": 1000.0,
+    "median_finished_tick": 654,
+    "congestion_pct": 10.79,
+    "utilization_pct": 22.02,
+    "fleet_wait_pct": 18.1,
+    "median_sim_seconds": 1.75
+   },
+   "100": {
+    "pass": "3/3",
+    "mean_completed": 1000.0,
+    "median_finished_tick": 655,
+    "congestion_pct": 15.88,
+    "utilization_pct": 26.32,
+    "fleet_wait_pct": 26.3,
+    "median_sim_seconds": 2.08
+   }
+  }
+ }
+}

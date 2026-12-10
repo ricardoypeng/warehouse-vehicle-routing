@@ -1,0 +1,664 @@
+{
+ "environment": {
+  "python": "3.15.2",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "requested_ticks": 4000,
+  "tasks": 1000
+ },
+ "summary": {
+  "assignment_dispersed": [
+   {
+    "mode": "dispersed",
+    "assignment": "fifo",
+    "vehicles": 8,
+    "tasks": 50,
+    "matched": 8,
+    "median_ms": 0.007,
+    "mean_pickup_cost": 231.667
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "road_greedy",
+    "vehicles": 8,
+    "tasks": 50,
+    "matched": 8,
+    "median_ms": 1.132,
+    "mean_pickup_cost": 65.667
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "hungarian",
+    "vehicles": 8,
+    "tasks": 50,
+    "matched": 8,
+    "median_ms": 1.162,
+    "mean_pickup_cost": 65.667
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "fifo",
+    "vehicles": 16,
+    "tasks": 100,
+    "matched": 16,
+    "median_ms": 0.011,
+    "mean_pickup_cost": 554.333
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "road_greedy",
+    "vehicles": 16,
+    "tasks": 100,
+    "matched": 16,
+    "median_ms": 2.152,
+    "mean_pickup_cost": 84
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "hungarian",
+    "vehicles": 16,
+    "tasks": 100,
+    "matched": 16,
+    "median_ms": 2.243,
+    "mean_pickup_cost": 84
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "fifo",
+    "vehicles": 32,
+    "tasks": 200,
+    "matched": 32,
+    "median_ms": 0.019,
+    "mean_pickup_cost": 1039.667
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "road_greedy",
+    "vehicles": 32,
+    "tasks": 200,
+    "matched": 32,
+    "median_ms": 4.727,
+    "mean_pickup_cost": 114.667
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "hungarian",
+    "vehicles": 32,
+    "tasks": 200,
+    "matched": 32,
+    "median_ms": 4.685,
+    "mean_pickup_cost": 113.333
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "fifo",
+    "vehicles": 64,
+    "tasks": 400,
+    "matched": 64,
+    "median_ms": 0.034,
+    "mean_pickup_cost": 2241.333
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "road_greedy",
+    "vehicles": 64,
+    "tasks": 400,
+    "matched": 64,
+    "median_ms": 11.575,
+    "mean_pickup_cost": 183.667
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "hungarian",
+    "vehicles": 64,
+    "tasks": 400,
+    "matched": 64,
+    "median_ms": 10.884,
+    "mean_pickup_cost": 183.667
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "fifo",
+    "vehicles": 128,
+    "tasks": 800,
+    "matched": 128,
+    "median_ms": 0.066,
+    "mean_pickup_cost": 4470.667
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "road_greedy",
+    "vehicles": 128,
+    "tasks": 800,
+    "matched": 128,
+    "median_ms": 30.503,
+    "mean_pickup_cost": 250
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "hungarian",
+    "vehicles": 128,
+    "tasks": 800,
+    "matched": 128,
+    "median_ms": 25.913,
+    "mean_pickup_cost": 250
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "fifo",
+    "vehicles": 256,
+    "tasks": 1600,
+    "matched": 256,
+    "median_ms": 0.127,
+    "mean_pickup_cost": 9002.667
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "road_greedy",
+    "vehicles": 256,
+    "tasks": 1600,
+    "matched": 256,
+    "median_ms": 86.231,
+    "mean_pickup_cost": 477.333
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "hungarian",
+    "vehicles": 256,
+    "tasks": 1600,
+    "matched": 256,
+    "median_ms": 61.851,
+    "mean_pickup_cost": 477
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "fifo",
+    "vehicles": 8,
+    "tasks": 8,
+    "matched": 8,
+    "median_ms": 0.004,
+    "mean_pickup_cost": 231.667
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "road_greedy",
+    "vehicles": 8,
+    "tasks": 8,
+    "matched": 8,
+    "median_ms": 1.037,
+    "mean_pickup_cost": 158.333
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "hungarian",
+    "vehicles": 8,
+    "tasks": 8,
+    "matched": 8,
+    "median_ms": 1.079,
+    "mean_pickup_cost": 148.333
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "fifo",
+    "vehicles": 16,
+    "tasks": 16,
+    "matched": 16,
+    "median_ms": 0.005,
+    "mean_pickup_cost": 554.333
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "road_greedy",
+    "vehicles": 16,
+    "tasks": 16,
+    "matched": 16,
+    "median_ms": 1.877,
+    "mean_pickup_cost": 324.333
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "hungarian",
+    "vehicles": 16,
+    "tasks": 16,
+    "matched": 16,
+    "median_ms": 1.919,
+    "mean_pickup_cost": 295.667
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "fifo",
+    "vehicles": 32,
+    "tasks": 32,
+    "matched": 32,
+    "median_ms": 0.008,
+    "mean_pickup_cost": 1039.667
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "road_greedy",
+    "vehicles": 32,
+    "tasks": 32,
+    "matched": 32,
+    "median_ms": 3.509,
+    "mean_pickup_cost": 439
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "hungarian",
+    "vehicles": 32,
+    "tasks": 32,
+    "matched": 32,
+    "median_ms": 3.858,
+    "mean_pickup_cost": 403
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "fifo",
+    "vehicles": 64,
+    "tasks": 64,
+    "matched": 64,
+    "median_ms": 0.014,
+    "mean_pickup_cost": 2241.333
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "road_greedy",
+    "vehicles": 64,
+    "tasks": 64,
+    "matched": 64,
+    "median_ms": 7.282,
+    "mean_pickup_cost": 747.333
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "hungarian",
+    "vehicles": 64,
+    "tasks": 64,
+    "matched": 64,
+    "median_ms": 8.774,
+    "mean_pickup_cost": 693.333
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "fifo",
+    "vehicles": 128,
+    "tasks": 128,
+    "matched": 128,
+    "median_ms": 0.025,
+    "mean_pickup_cost": 4470.667
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "road_greedy",
+    "vehicles": 128,
+    "tasks": 128,
+    "matched": 128,
+    "median_ms": 16.988,
+    "mean_pickup_cost": 1350.667
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "hungarian",
+    "vehicles": 128,
+    "tasks": 128,
+    "matched": 128,
+    "median_ms": 42.001,
+    "mean_pickup_cost": 1278.667
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "fifo",
+    "vehicles": 256,
+    "tasks": 256,
+    "matched": 256,
+    "median_ms": 0.046,
+    "mean_pickup_cost": 9002.667
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "road_greedy",
+    "vehicles": 256,
+    "tasks": 256,
+    "matched": 256,
+    "median_ms": 41.218,
+    "mean_pickup_cost": 1736.667
+   },
+   {
+    "mode": "dispersed",
+    "assignment": "hungarian",
+    "vehicles": 256,
+    "tasks": 256,
+    "matched": 256,
+    "median_ms": 188.217,
+    "mean_pickup_cost": 1656
+   }
+  ],
+  "assignment_parked": [
+   {
+    "mode": "parked",
+    "assignment": "fifo",
+    "vehicles": 16,
+    "tasks": 100,
+    "matched": 16,
+    "median_ms": 0.024,
+    "mean_pickup_cost": 4357.667
+   },
+   {
+    "mode": "parked",
+    "assignment": "road_greedy",
+    "vehicles": 16,
+    "tasks": 100,
+    "matched": 16,
+    "median_ms": 7.328,
+    "mean_pickup_cost": 1696.333
+   },
+   {
+    "mode": "parked",
+    "assignment": "hungarian",
+    "vehicles": 16,
+    "tasks": 100,
+    "matched": 16,
+    "median_ms": 7.306,
+    "mean_pickup_cost": 1696.333
+   },
+   {
+    "mode": "parked",
+    "assignment": "fifo",
+    "vehicles": 32,
+    "tasks": 500,
+    "matched": 32,
+    "median_ms": 0.067,
+    "mean_pickup_cost": 9545.667
+   },
+   {
+    "mode": "parked",
+    "assignment": "road_greedy",
+    "vehicles": 32,
+    "tasks": 500,
+    "matched": 32,
+    "median_ms": 8.067,
+    "mean_pickup_cost": 2193
+   },
+   {
+    "mode": "parked",
+    "assignment": "hungarian",
+    "vehicles": 32,
+    "tasks": 500,
+    "matched": 32,
+    "median_ms": 7.86,
+    "mean_pickup_cost": 2193
+   },
+   {
+    "mode": "parked",
+    "assignment": "fifo",
+    "vehicles": 64,
+    "tasks": 1000,
+    "matched": 64,
+    "median_ms": 0.097,
+    "mean_pickup_cost": 18565
+   },
+   {
+    "mode": "parked",
+    "assignment": "road_greedy",
+    "vehicles": 64,
+    "tasks": 1000,
+    "matched": 64,
+    "median_ms": 8.449,
+    "mean_pickup_cost": 4458
+   },
+   {
+    "mode": "parked",
+    "assignment": "hungarian",
+    "vehicles": 64,
+    "tasks": 1000,
+    "matched": 64,
+    "median_ms": 8.39,
+    "mean_pickup_cost": 4458
+   },
+   {
+    "mode": "parked",
+    "assignment": "fifo",
+    "vehicles": 128,
+    "tasks": 2000,
+    "matched": 128,
+    "median_ms": 0.196,
+    "mean_pickup_cost": 37192
+   },
+   {
+    "mode": "parked",
+    "assignment": "road_greedy",
+    "vehicles": 128,
+    "tasks": 2000,
+    "matched": 128,
+    "median_ms": 9.74,
+    "mean_pickup_cost": 8969.333
+   },
+   {
+    "mode": "parked",
+    "assignment": "hungarian",
+    "vehicles": 128,
+    "tasks": 2000,
+    "matched": 128,
+    "median_ms": 9.139,
+    "mean_pickup_cost": 8969.333
+   },
+   {
+    "mode": "parked",
+    "assignment": "fifo",
+    "vehicles": 256,
+    "tasks": 5000,
+    "matched": 256,
+    "median_ms": 0.474,
+    "mean_pickup_cost": 74006.333
+   },
+   {
+    "mode": "parked",
+    "assignment": "road_greedy",
+    "vehicles": 256,
+    "tasks": 5000,
+    "matched": 256,
+    "median_ms": 13.702,
+    "mean_pickup_cost": 16338.667
+   },
+   {
+    "mode": "parked",
+    "assignment": "hungarian",
+    "vehicles": 256,
+    "tasks": 5000,
+    "matched": 256,
+    "median_ms": 10.792,
+    "mean_pickup_cost": 16338.667
+   },
+   {
+    "mode": "parked",
+    "assignment": "fifo",
+    "vehicles": 512,
+    "tasks": 10000,
+    "matched": 512,
+    "median_ms": 0.91,
+    "mean_pickup_cost": 149733
+   },
+   {
+    "mode": "parked",
+    "assignment": "road_greedy",
+    "vehicles": 512,
+    "tasks": 10000,
+    "matched": 512,
+    "median_ms": 22.659,
+    "mean_pickup_cost": 32998
+   },
+   {
+    "mode": "parked",
+    "assignment": "hungarian",
+    "vehicles": 512,
+    "tasks": 10000,
+    "matched": 512,
+    "median_ms": 13.427,
+    "mean_pickup_cost": 32998
+   }
+  ],
+  "planning": [
+   {
+    "planning": "shortest_path",
+    "vehicles": 10,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.0409,
+    "update_ms_per_tick": 0.0105,
+    "engine_ms_per_tick": 0.1827
+   },
+   {
+    "planning": "traffic_aware",
+    "vehicles": 10,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.0381,
+    "update_ms_per_tick": 0.021,
+    "engine_ms_per_tick": 0.1812
+   },
+   {
+    "planning": "matrix_routes",
+    "vehicles": 10,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.041,
+    "update_ms_per_tick": 0.1866,
+    "engine_ms_per_tick": 0.1844
+   },
+   {
+    "planning": "shortest_path",
+    "vehicles": 20,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.063,
+    "update_ms_per_tick": 0.0187,
+    "engine_ms_per_tick": 0.2157
+   },
+   {
+    "planning": "traffic_aware",
+    "vehicles": 20,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.0616,
+    "update_ms_per_tick": 0.0561,
+    "engine_ms_per_tick": 0.218
+   },
+   {
+    "planning": "matrix_routes",
+    "vehicles": 20,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.0648,
+    "update_ms_per_tick": 0.3739,
+    "engine_ms_per_tick": 0.2196
+   },
+   {
+    "planning": "shortest_path",
+    "vehicles": 40,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.0868,
+    "update_ms_per_tick": 0.0328,
+    "engine_ms_per_tick": 0.2759
+   },
+   {
+    "planning": "traffic_aware",
+    "vehicles": 40,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.0852,
+    "update_ms_per_tick": 0.1473,
+    "engine_ms_per_tick": 0.28
+   },
+   {
+    "planning": "matrix_routes",
+    "vehicles": 40,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.088,
+    "update_ms_per_tick": 0.7181,
+    "engine_ms_per_tick": 0.283
+   },
+   {
+    "planning": "shortest_path",
+    "vehicles": 60,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.0944,
+    "update_ms_per_tick": 0.0417,
+    "engine_ms_per_tick": 0.3291
+   },
+   {
+    "planning": "traffic_aware",
+    "vehicles": 60,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.0937,
+    "update_ms_per_tick": 0.2916,
+    "engine_ms_per_tick": 0.3388
+   },
+   {
+    "planning": "matrix_routes",
+    "vehicles": 60,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.0962,
+    "update_ms_per_tick": 1.1119,
+    "engine_ms_per_tick": 0.3388
+   },
+   {
+    "planning": "shortest_path",
+    "vehicles": 80,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.0947,
+    "update_ms_per_tick": 0.0474,
+    "engine_ms_per_tick": 0.3787
+   },
+   {
+    "planning": "traffic_aware",
+    "vehicles": 80,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.043,
+    "update_ms_per_tick": 1.6824,
+    "engine_ms_per_tick": 0.4243
+   },
+   {
+    "planning": "matrix_routes",
+    "vehicles": 80,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.0968,
+    "update_ms_per_tick": 1.496,
+    "engine_ms_per_tick": 0.393
+   },
+   {
+    "planning": "shortest_path",
+    "vehicles": 100,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.0571,
+    "update_ms_per_tick": 0.0267,
+    "engine_ms_per_tick": 0.4166
+   },
+   {
+    "planning": "traffic_aware",
+    "vehicles": 100,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.0413,
+    "update_ms_per_tick": 1.7756,
+    "engine_ms_per_tick": 0.4637
+   },
+   {
+    "planning": "matrix_routes",
+    "vehicles": 100,
+    "ticks": 400,
+    "finished": false,
+    "assign_ms_per_tick": 0.0933,
+    "update_ms_per_tick": 1.9926,
+    "engine_ms_per_tick": 0.4549
+   }
+  ]
+ }
+}

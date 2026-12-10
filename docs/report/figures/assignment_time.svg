@@ -1,0 +1,55 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='560' height='340' viewBox='0 0 560 340'>
+<rect width='100%' height='100%' fill='white'/>
+<text x='280.0' y='20' text-anchor='middle' font-size='14' font-weight='600' font-family='Helvetica, Arial, sans-serif'>Assignment call time, tasks = vehicles (log scale)</text>
+<line x1='62' x2='544' y1='266.0' y2='266.0' stroke='#e3e3e3'/>
+<text x='56' y='270.0' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>0.001</text>
+<line x1='62' x2='544' y1='227.7' y2='227.7' stroke='#e3e3e3'/>
+<text x='56' y='231.7' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>0.01</text>
+<line x1='62' x2='544' y1='189.3' y2='189.3' stroke='#e3e3e3'/>
+<text x='56' y='193.3' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>0.1</text>
+<line x1='62' x2='544' y1='151.0' y2='151.0' stroke='#e3e3e3'/>
+<text x='56' y='155.0' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>1</text>
+<line x1='62' x2='544' y1='112.7' y2='112.7' stroke='#e3e3e3'/>
+<text x='56' y='116.7' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>10</text>
+<line x1='62' x2='544' y1='74.3' y2='74.3' stroke='#e3e3e3'/>
+<text x='56' y='78.3' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>100</text>
+<line x1='62' x2='544' y1='36.0' y2='36.0' stroke='#e3e3e3'/>
+<text x='56' y='40.0' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>1000</text>
+<text x='102.2' y='282' text-anchor='middle' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>8</text>
+<text x='182.5' y='282' text-anchor='middle' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>16</text>
+<text x='262.8' y='282' text-anchor='middle' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>32</text>
+<text x='343.2' y='282' text-anchor='middle' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>64</text>
+<text x='423.5' y='282' text-anchor='middle' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>128</text>
+<text x='503.8' y='282' text-anchor='middle' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>256</text>
+<line x1='62' x2='62' y1='36' y2='266' stroke='#333'/>
+<line x1='62' x2='544' y1='266' y2='266' stroke='#333'/>
+<text x='303.0' y='300' text-anchor='middle' font-size='12' font-family='Helvetica, Arial, sans-serif'>vehicles V (dispersed starts)</text>
+<text transform='translate(16,151.0) rotate(-90)' text-anchor='middle' font-size='12' font-family='Helvetica, Arial, sans-serif'>milliseconds per assign()</text>
+<circle cx='102.2' cy='243.4' r='3.4' fill='#8e8e8e'/>
+<circle cx='182.5' cy='238.9' r='3.4' fill='#8e8e8e'/>
+<circle cx='262.8' cy='231.6' r='3.4' fill='#8e8e8e'/>
+<circle cx='343.2' cy='222.6' r='3.4' fill='#8e8e8e'/>
+<circle cx='423.5' cy='212.7' r='3.4' fill='#8e8e8e'/>
+<circle cx='503.8' cy='202.2' r='3.4' fill='#8e8e8e'/>
+<polyline points='102.2,243.4 182.5,238.9 262.8,231.6 343.2,222.6 423.5,212.7 503.8,202.2' fill='none' stroke='#8e8e8e' stroke-width='2.2'/>
+<circle cx='102.2' cy='150.4' r='3.4' fill='#2a9d8f'/>
+<circle cx='182.5' cy='140.5' r='3.4' fill='#2a9d8f'/>
+<circle cx='262.8' cy='130.1' r='3.4' fill='#2a9d8f'/>
+<circle cx='343.2' cy='117.9' r='3.4' fill='#2a9d8f'/>
+<circle cx='423.5' cy='103.8' r='3.4' fill='#2a9d8f'/>
+<circle cx='503.8' cy='89.1' r='3.4' fill='#2a9d8f'/>
+<polyline points='102.2,150.4 182.5,140.5 262.8,130.1 343.2,117.9 423.5,103.8 503.8,89.1' fill='none' stroke='#2a9d8f' stroke-width='2.2'/>
+<circle cx='102.2' cy='149.7' r='3.4' fill='#6a4c93'/>
+<circle cx='182.5' cy='140.1' r='3.4' fill='#6a4c93'/>
+<circle cx='262.8' cy='128.5' r='3.4' fill='#6a4c93'/>
+<circle cx='343.2' cy='114.8' r='3.4' fill='#6a4c93'/>
+<circle cx='423.5' cy='88.8' r='3.4' fill='#6a4c93'/>
+<circle cx='503.8' cy='63.8' r='3.4' fill='#6a4c93'/>
+<polyline points='102.2,149.7 182.5,140.1 262.8,128.5 343.2,114.8 423.5,88.8 503.8,63.8' fill='none' stroke='#6a4c93' stroke-width='2.2'/>
+<rect x='62' y='317' width='12' height='12' fill='#8e8e8e'/>
+<text x='78' y='327' font-size='11' font-family='Helvetica, Arial, sans-serif'>FIFO</text>
+<rect x='112.8' y='317' width='12' height='12' fill='#2a9d8f'/>
+<text x='128.8' y='327' font-size='11' font-family='Helvetica, Arial, sans-serif'>RoadGreedy</text>
+<rect x='200.8' y='317' width='12' height='12' fill='#6a4c93'/>
+<text x='216.8' y='327' font-size='11' font-family='Helvetica, Arial, sans-serif'>Hungarian</text>
+</svg>

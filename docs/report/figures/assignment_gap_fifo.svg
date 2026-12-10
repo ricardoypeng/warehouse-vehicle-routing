@@ -1,0 +1,44 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='560' height='340' viewBox='0 0 560 340'>
+<rect width='100%' height='100%' fill='white'/>
+<text x='280.0' y='20' text-anchor='middle' font-size='14' font-weight='600' font-family='Helvetica, Arial, sans-serif'>FIFO pickup distance relative to optimum</text>
+<line x1='62' x2='544' y1='266.0' y2='266.0' stroke='#e3e3e3'/>
+<text x='56' y='270.0' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>0x</text>
+<line x1='62' x2='544' y1='220.0' y2='220.0' stroke='#e3e3e3'/>
+<text x='56' y='224.0' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>4x</text>
+<line x1='62' x2='544' y1='174.0' y2='174.0' stroke='#e3e3e3'/>
+<text x='56' y='178.0' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>8x</text>
+<line x1='62' x2='544' y1='128.0' y2='128.0' stroke='#e3e3e3'/>
+<text x='56' y='132.0' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>12x</text>
+<line x1='62' x2='544' y1='82.0' y2='82.0' stroke='#e3e3e3'/>
+<text x='56' y='86.0' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>16x</text>
+<line x1='62' x2='544' y1='36.0' y2='36.0' stroke='#e3e3e3'/>
+<text x='56' y='40.0' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>20x</text>
+<text x='102.2' y='282' text-anchor='middle' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>8</text>
+<text x='182.5' y='282' text-anchor='middle' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>16</text>
+<text x='262.8' y='282' text-anchor='middle' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>32</text>
+<text x='343.2' y='282' text-anchor='middle' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>64</text>
+<text x='423.5' y='282' text-anchor='middle' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>128</text>
+<text x='503.8' y='282' text-anchor='middle' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>256</text>
+<line x1='62' x2='62' y1='36' y2='266' stroke='#333'/>
+<line x1='62' x2='544' y1='266' y2='266' stroke='#333'/>
+<text x='303.0' y='300' text-anchor='middle' font-size='12' font-family='Helvetica, Arial, sans-serif'>vehicles V (dispersed starts)</text>
+<text transform='translate(16,151.0) rotate(-90)' text-anchor='middle' font-size='12' font-family='Helvetica, Arial, sans-serif'>FIFO cost / Hungarian cost</text>
+<circle cx='102.2' cy='248.0' r='3.4' fill='#8e8e8e'/>
+<circle cx='182.5' cy='244.4' r='3.4' fill='#8e8e8e'/>
+<circle cx='262.8' cy='236.3' r='3.4' fill='#8e8e8e'/>
+<circle cx='343.2' cy='228.8' r='3.4' fill='#8e8e8e'/>
+<circle cx='423.5' cy='225.8' r='3.4' fill='#8e8e8e'/>
+<circle cx='503.8' cy='203.5' r='3.4' fill='#8e8e8e'/>
+<polyline points='102.2,248.0 182.5,244.4 262.8,236.3 343.2,228.8 423.5,225.8 503.8,203.5' fill='none' stroke='#8e8e8e' stroke-width='2.2' stroke-dasharray='5 4'/>
+<circle cx='102.2' cy='225.4' r='3.4' fill='#3d3d3d'/>
+<circle cx='182.5' cy='190.1' r='3.4' fill='#3d3d3d'/>
+<circle cx='262.8' cy='160.5' r='3.4' fill='#3d3d3d'/>
+<circle cx='343.2' cy='125.7' r='3.4' fill='#3d3d3d'/>
+<circle cx='423.5' cy='60.3' r='3.4' fill='#3d3d3d'/>
+<circle cx='503.8' cy='49.0' r='3.4' fill='#3d3d3d'/>
+<polyline points='102.2,225.4 182.5,190.1 262.8,160.5 343.2,125.7 423.5,60.3 503.8,49.0' fill='none' stroke='#3d3d3d' stroke-width='2.2'/>
+<rect x='62' y='317' width='12' height='12' fill='#8e8e8e'/>
+<text x='78' y='327' font-size='11' font-family='Helvetica, Arial, sans-serif'>tasks = vehicles</text>
+<rect x='187.2' y='317' width='12' height='12' fill='#3d3d3d'/>
+<text x='203.2' y='327' font-size='11' font-family='Helvetica, Arial, sans-serif'>tasks = 6.25 x vehicles</text>
+</svg>

@@ -1,0 +1,152 @@
+{
+ "environment": {
+  "python": "3.15.2",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "requested_ticks": 4000,
+  "tasks": 1000
+ },
+ "summary": {
+  "shortest_path": {
+   "fifo": {
+    "10": {
+     "pass": "0/3",
+     "mean_completed": 814.3,
+     "median_tick": 4000,
+     "fleet_wait_pct": 0.9,
+     "median_sim_seconds": 1.58
+    },
+    "20": {
+     "pass": "3/3",
+     "mean_completed": 1000.0,
+     "median_tick": 2518,
+     "fleet_wait_pct": 1.7,
+     "median_sim_seconds": 1.06
+    },
+    "40": {
+     "pass": "3/3",
+     "mean_completed": 1000.0,
+     "median_tick": 1354,
+     "fleet_wait_pct": 4.3,
+     "median_sim_seconds": 0.78
+    }
+   },
+   "road_greedy": {
+    "10": {
+     "pass": "3/3",
+     "mean_completed": 1000.0,
+     "median_tick": 2945,
+     "fleet_wait_pct": 1.6,
+     "median_sim_seconds": 1.11
+    },
+    "20": {
+     "pass": "3/3",
+     "mean_completed": 1000.0,
+     "median_tick": 1567,
+     "fleet_wait_pct": 3.5,
+     "median_sim_seconds": 0.74
+    },
+    "40": {
+     "pass": "3/3",
+     "mean_completed": 1000.0,
+     "median_tick": 895,
+     "fleet_wait_pct": 7.8,
+     "median_sim_seconds": 0.57
+    }
+   },
+   "hungarian": {
+    "10": {
+     "pass": "3/3",
+     "mean_completed": 1000.0,
+     "median_tick": 2941,
+     "fleet_wait_pct": 1.5,
+     "median_sim_seconds": 1.14
+    },
+    "20": {
+     "pass": "3/3",
+     "mean_completed": 1000.0,
+     "median_tick": 1555,
+     "fleet_wait_pct": 3.5,
+     "median_sim_seconds": 0.78
+    },
+    "40": {
+     "pass": "3/3",
+     "mean_completed": 1000.0,
+     "median_tick": 895,
+     "fleet_wait_pct": 7.9,
+     "median_sim_seconds": 0.51
+    }
+   }
+  },
+  "matrix_routes": {
+   "fifo": {
+    "10": {
+     "pass": "0/3",
+     "mean_completed": 817.7,
+     "median_tick": 4000,
+     "fleet_wait_pct": 0.8,
+     "median_sim_seconds": 2.77
+    },
+    "20": {
+     "pass": "3/3",
+     "mean_completed": 1000.0,
+     "median_tick": 2526,
+     "fleet_wait_pct": 1.7,
+     "median_sim_seconds": 2.58
+    },
+    "40": {
+     "pass": "3/3",
+     "mean_completed": 1000.0,
+     "median_tick": 1339,
+     "fleet_wait_pct": 3.9,
+     "median_sim_seconds": 2.29
+    }
+   },
+   "road_greedy": {
+    "10": {
+     "pass": "3/3",
+     "mean_completed": 1000.0,
+     "median_tick": 2943,
+     "fleet_wait_pct": 1.4,
+     "median_sim_seconds": 2.03
+    },
+    "20": {
+     "pass": "3/3",
+     "mean_completed": 1000.0,
+     "median_tick": 1558,
+     "fleet_wait_pct": 3.5,
+     "median_sim_seconds": 1.68
+    },
+    "40": {
+     "pass": "3/3",
+     "mean_completed": 1000.0,
+     "median_tick": 890,
+     "fleet_wait_pct": 7.5,
+     "median_sim_seconds": 1.62
+    }
+   },
+   "hungarian": {
+    "10": {
+     "pass": "3/3",
+     "mean_completed": 1000.0,
+     "median_tick": 2950,
+     "fleet_wait_pct": 1.4,
+     "median_sim_seconds": 2.07
+    },
+    "20": {
+     "pass": "3/3",
+     "mean_completed": 1000.0,
+     "median_tick": 1560,
+     "fleet_wait_pct": 3.5,
+     "median_sim_seconds": 1.73
+    },
+    "40": {
+     "pass": "3/3",
+     "mean_completed": 1000.0,
+     "median_tick": 887,
+     "fleet_wait_pct": 7.3,
+     "median_sim_seconds": 1.67
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,61 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='560' height='340' viewBox='0 0 560 340'>
+<rect width='100%' height='100%' fill='white'/>
+<text x='280.0' y='20' text-anchor='middle' font-size='14' font-weight='600' font-family='Helvetica, Arial, sans-serif'>MatrixRoutes: occupancy weight vs. makespan</text>
+<line x1='62' x2='544' y1='266.0' y2='266.0' stroke='#e3e3e3'/>
+<text x='56' y='270.0' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>0</text>
+<line x1='62' x2='544' y1='220.0' y2='220.0' stroke='#e3e3e3'/>
+<text x='56' y='224.0' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>160</text>
+<line x1='62' x2='544' y1='174.0' y2='174.0' stroke='#e3e3e3'/>
+<text x='56' y='178.0' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>320</text>
+<line x1='62' x2='544' y1='128.0' y2='128.0' stroke='#e3e3e3'/>
+<text x='56' y='132.0' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>480</text>
+<line x1='62' x2='544' y1='82.0' y2='82.0' stroke='#e3e3e3'/>
+<text x='56' y='86.0' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>640</text>
+<line x1='62' x2='544' y1='36.0' y2='36.0' stroke='#e3e3e3'/>
+<text x='56' y='40.0' text-anchor='end' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>800</text>
+<text x='110.2' y='282' text-anchor='middle' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>0.25</text>
+<text x='206.6' y='282' text-anchor='middle' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>0.5</text>
+<text x='303.0' y='282' text-anchor='middle' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>1</text>
+<text x='399.4' y='282' text-anchor='middle' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>4</text>
+<text x='495.8' y='282' text-anchor='middle' font-size='11' fill='#444' font-family='Helvetica, Arial, sans-serif'>8</text>
+<line x1='62' x2='62' y1='36' y2='266' stroke='#333'/>
+<line x1='62' x2='544' y1='266' y2='266' stroke='#333'/>
+<text x='303.0' y='300' text-anchor='middle' font-size='12' font-family='Helvetica, Arial, sans-serif'>occupancy_weight (distance_weight = 1)</text>
+<text transform='translate(16,151.0) rotate(-90)' text-anchor='middle' font-size='12' font-family='Helvetica, Arial, sans-serif'>median ticks to finish</text>
+<rect x='74.0' y='61.6' width='22.2' height='204.4' fill='#9ecae1'/>
+<text x='85.1' y='58.6' text-anchor='middle' font-size='9.5' fill='#333' font-family='Helvetica, Arial, sans-serif'>711</text>
+<rect x='98.2' y='78.0' width='22.2' height='188.0' fill='#4292c6'/>
+<text x='109.2' y='75.0' text-anchor='middle' font-size='9.5' fill='#333' font-family='Helvetica, Arial, sans-serif'>654</text>
+<rect x='122.2' y='77.7' width='22.2' height='188.3' fill='#08519c'/>
+<text x='133.3' y='74.7' text-anchor='middle' font-size='9.5' fill='#333' font-family='Helvetica, Arial, sans-serif'>655</text>
+<rect x='170.5' y='64.5' width='22.2' height='201.5' fill='#9ecae1'/>
+<text x='181.5' y='61.5' text-anchor='middle' font-size='9.5' fill='#333' font-family='Helvetica, Arial, sans-serif'>701</text>
+<rect x='194.6' y='80.0' width='22.2' height='186.0' fill='#4292c6'/>
+<text x='205.6' y='77.0' text-anchor='middle' font-size='9.5' fill='#333' font-family='Helvetica, Arial, sans-serif'>647</text>
+<rect x='218.7' y='78.6' width='22.2' height='187.4' fill='#08519c'/>
+<text x='229.7' y='75.6' text-anchor='middle' font-size='9.5' fill='#333' font-family='Helvetica, Arial, sans-serif'>652</text>
+<rect x='266.9' y='63.3' width='22.2' height='202.7' fill='#9ecae1'/>
+<text x='277.9' y='60.3' text-anchor='middle' font-size='9.5' fill='#333' font-family='Helvetica, Arial, sans-serif'>705</text>
+<rect x='291.0' y='84.9' width='22.2' height='181.1' fill='#4292c6'/>
+<text x='302.0' y='81.9' text-anchor='middle' font-size='9.5' fill='#333' font-family='Helvetica, Arial, sans-serif'>630</text>
+<rect x='315.1' y='91.2' width='22.2' height='174.8' fill='#08519c'/>
+<text x='326.1' y='88.2' text-anchor='middle' font-size='9.5' fill='#333' font-family='Helvetica, Arial, sans-serif'>608</text>
+<rect x='363.2' y='60.7' width='22.2' height='205.3' fill='#9ecae1'/>
+<text x='374.3' y='57.7' text-anchor='middle' font-size='9.5' fill='#333' font-family='Helvetica, Arial, sans-serif'>714</text>
+<rect x='387.4' y='81.7' width='22.2' height='184.3' fill='#4292c6'/>
+<text x='398.4' y='78.7' text-anchor='middle' font-size='9.5' fill='#333' font-family='Helvetica, Arial, sans-serif'>641</text>
+<rect x='411.4' y='95.2' width='22.2' height='170.8' fill='#08519c'/>
+<text x='422.5' y='92.2' text-anchor='middle' font-size='9.5' fill='#333' font-family='Helvetica, Arial, sans-serif'>594</text>
+<rect x='459.6' y='60.4' width='22.2' height='205.6' fill='#9ecae1'/>
+<text x='470.7' y='57.4' text-anchor='middle' font-size='9.5' fill='#333' font-family='Helvetica, Arial, sans-serif'>715</text>
+<rect x='483.8' y='85.2' width='22.2' height='180.8' fill='#4292c6'/>
+<text x='494.8' y='82.2' text-anchor='middle' font-size='9.5' fill='#333' font-family='Helvetica, Arial, sans-serif'>629</text>
+<rect x='507.8' y='92.6' width='22.2' height='173.4' fill='#08519c'/>
+<text x='518.9' y='89.6' text-anchor='middle' font-size='9.5' fill='#333' font-family='Helvetica, Arial, sans-serif'>603</text>
+<rect x='62' y='317' width='12' height='12' fill='#9ecae1'/>
+<text x='78' y='327' font-size='11' font-family='Helvetica, Arial, sans-serif'>60 vehicles</text>
+<rect x='156.2' y='317' width='12' height='12' fill='#4292c6'/>
+<text x='172.2' y='327' font-size='11' font-family='Helvetica, Arial, sans-serif'>80 vehicles</text>
+<rect x='250.39999999999998' y='317' width='12' height='12' fill='#08519c'/>
+<text x='266.4' y='327' font-size='11' font-family='Helvetica, Arial, sans-serif'>100 vehicles</text>
+</svg>

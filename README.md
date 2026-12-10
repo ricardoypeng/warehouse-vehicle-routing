@@ -2,12 +2,16 @@
 
 独立的格点仓库仿真框架。核心规则是：**算法更新移动计划，小车按计划执行，内核仲裁并同步更新世界状态。** 可独立运行，支持网页交互、命令行仿真和批量实验。
 
+## 课程最终报告 Final Report
+
+课程项目（Computational Thinking for AI, Track A）的英文最终报告见 [docs/report/REPORT.md](docs/report/REPORT.md)：问题建模、计算模型、算法设计与论证、复杂度分析、实验评估（规划器对比、分配算法对比、匹配质量与耗时扩展、MatrixRoutes 消融与参数扫描）以及局限与改进。图表和汇总数据位于 [docs/report/figures](docs/report/figures/) 与 [docs/report/data](docs/report/data/)，由 [scaling_profile.py](tools/scaling_profile.py) 和 [make_report_figures.py](tools/make_report_figures.py) 复现；[render_report.py](tools/render_report.py) 生成 PDF（需 `pip install markdown` 与 Chrome）。
+
 ## 目录与入口
 
 | 目录或入口 | 职责 |
 | --- | --- |
 | [main.py](main.py) | 网页服务、无界面运行、并行批量、自检和算法目录入口 |
-| [docs](docs/) | 架构、算法扩展、HTTP API 和测试用例文档 |
+| [docs](docs/) | 架构、算法扩展、HTTP API、测试用例文档和[最终报告](docs/report/REPORT.md) |
 | [framework/frontend](framework/frontend/) | 无构建依赖的 HTML、CSS、Canvas 前端 |
 | [framework/backend](framework/backend/) | 实体、只读接口和配置 |
 | [CPU 后端](framework/backend/cpu/) | 地图生成、仿真内核和全部计算的 CPU 实现 |
