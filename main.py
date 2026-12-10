@@ -53,13 +53,16 @@ def main(argv: list[str] | None = None) -> int:
     Dispatch the frontend server, headless experiments or validation commands.
 
     Discovers and smoke-tests algorithms before serving or running simulations.
-    CLI values override JSON config fields only when explicitly supplied. Repeated
-    assignment/planning parameter flags override individual keys while preserving
-    other configuration-file options; the final repeated value wins. Batch
-    execution delegates independent seeded trials to the experiment runner.
+    Running without arguments defaults to the ``serve`` subcommand using the
+    configured default host, port and runtime timeout. CLI values override JSON
+    config fields only when explicitly supplied. Repeated assignment/planning
+    parameter flags override individual keys while preserving other
+    configuration-file options; the final repeated value wins. Batch execution
+    delegates independent seeded trials to the experiment runner.
 
     Args:
         argv (list[str] | None): Command arguments; None uses sys.argv[1:].
+            An empty argument list defaults to ``["serve"]``.
 
     Returns:
         int: 0 on success, 1 for failed self-tests, or 2 when a simulation job fails.
@@ -98,7 +101,11 @@ def main(argv: list[str] | None = None) -> int:
         if command == "batch":
             sub.add_argument("--seeds", type=int, nargs="+", default=None)
             sub.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
-    args = parser.parse_args(argv)
+    raw_args = list(sys.argv[1:]) if argv is None else list(argv)
+    implicit_serve = not raw_args
+    if implicit_serve:
+        raw_args = ["serve"]
+    args = parser.parse_args(raw_args)
     if args.command == "self-test":
         import unittest
         from framework.runtime import ROOT
@@ -118,12 +125,11 @@ def main(argv: list[str] | None = None) -> int:
         from framework.server import Server
 
         server = Server((args.host, args.port), registry, runtime_timeout=args.runtime_timeout)
-        print(
-            json.dumps(
-                dict(url=f"http://{args.host}:{server.server_port}", algorithms=registry.catalog()), ensure_ascii=False
-            ),
-            flush=True,
-        )
+        url = f"http://{args.host}:{server.server_port}"
+        if implicit_serve:
+            print(f"Serving at {url}", flush=True)
+        else:
+            print(json.dumps(dict(url=url, algorithms=registry.catalog()), ensure_ascii=False), flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

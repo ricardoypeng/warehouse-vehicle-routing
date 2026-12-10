@@ -35,7 +35,7 @@ const [debugPort='9222',serverPort='8770']=process.argv.slice(2);
     const result=await evaluate("(()=>{select('vehicle',0);return {reason:state.vehicles[0].blocked_reason,status:state.vehicles[0].status,detail:$('vehicle-info').textContent};})()");
     assert.equal(result.reason,'planned_wait');
     assert.equal(result.status,'waiting');
-    assert(result.detail.includes('计划内等待'));
+    assert(result.detail.includes('Planned wait'));
     const diagnostics=await evaluate(`(async()=>{
       const originalFetch=window.fetch,timeout=uiSettings.request_timeout_ms;
       const originalState=state;
@@ -50,20 +50,21 @@ const [debugPort='9222',serverPort='8770']=process.argv.slice(2);
         await advance(1);
         const step={busy,pending:pendingStep!==null,running,message:$('message').textContent};
         await create();
-        const reset={busy,resetting,message:$('message').textContent};
+        const reset={busy,resetting,message:$('message').textContent,configErrorHidden:$('config-error').hidden,configError:$('config-error').textContent};
         window.fetch=async(url,options)=>({ok:true,json:()=>hang(options.signal)});
-        let bodyTimeout=false;try{await api('/api/settings');}catch(error){bodyTimeout=error.message.includes('请求超时');}
+        let bodyTimeout=false;try{await api('/api/settings');}catch(error){bodyTimeout=error.message.includes('Request timed out');}
         window.fetch=originalFetch;uiSettings.request_timeout_ms=timeout;
         const before=state.tick;await advance(1);
         return {plannedMessage,blockedMessage,step,reset,bodyTimeout,recovered:state.tick===before+1};
-      }finally{window.fetch=originalFetch;uiSettings.request_timeout_ms=timeout;state=originalState;render();}
+      }finally{window.fetch=originalFetch;uiSettings.request_timeout_ms=timeout;state=originalState;clearConfigError();render();}
     })()`);
-    assert(diagnostics.plannedMessage.includes('按计划等待'));
-    assert(!diagnostics.plannedMessage.includes('受阻'));
-    assert(diagnostics.blockedMessage.includes('受阻'));
+    assert(diagnostics.plannedMessage.includes('planned wait'));
+    assert(!diagnostics.plannedMessage.includes('blocked'));
+    assert(diagnostics.blockedMessage.includes('blocked'));
     assert.equal(diagnostics.step.busy,false);assert.equal(diagnostics.step.pending,false);assert.equal(diagnostics.step.running,false);
-    assert(diagnostics.step.message.includes('请求超时'));
+    assert(diagnostics.step.message.includes('Request timed out'));
     assert.equal(diagnostics.reset.busy,false);assert.equal(diagnostics.reset.resetting,false);
+    assert.equal(diagnostics.reset.configErrorHidden,false);assert(diagnostics.reset.configError.includes('Request timed out'));
     assert(diagnostics.bodyTimeout);assert(diagnostics.recovered);
     console.log(JSON.stringify({passed:true,...result,diagnostics}));
   }finally{ws.close();}

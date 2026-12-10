@@ -111,6 +111,11 @@ class EntityTests(unittest.TestCase):
         for invalid in [{"vehicles": True}, {"tasks": -1}, {"device": "invalid"}, {"unknown": 1}]:
             with self.assertRaises(ValueError):
                 Config.from_dict(invalid)
+        for name in ("junction_wait_weight", "junction_position_bonus"):
+            for value in (True, float("nan"), float("inf"), -1.0, 1_000_001.0):
+                with self.subTest(name=name, value=value):
+                    with self.assertRaises(ValueError):
+                        Config.from_dict({name: value})
 
 
 class TransitionTests(unittest.TestCase):
@@ -321,6 +326,27 @@ class TransitionTests(unittest.TestCase):
         e._step_once()
         states = {vehicle.movement_state for vehicle in e.world.vehicles.values()}
         self.assertEqual(states, {MovementState.MOVED, MovementState.NODE_CONFLICT})
+        self.assertEqual(set(MovementState), {
+            MovementState.PARKED,
+            MovementState.MOVED,
+            MovementState.PLANNED_WAIT,
+            MovementState.NO_PLAN,
+            MovementState.NODE_CONFLICT,
+            MovementState.EDGE_SWAP,
+            MovementState.OCCUPIED_BY_STOPPED,
+            MovementState.DISPATCH_QUEUE,
+        })
+        self.assertTrue(MovementState.NODE_CONFLICT.is_traffic_blocked)
+        self.assertTrue(MovementState.EDGE_SWAP.is_traffic_blocked)
+        self.assertTrue(MovementState.OCCUPIED_BY_STOPPED.is_traffic_blocked)
+        for state in (
+            MovementState.PARKED,
+            MovementState.MOVED,
+            MovementState.PLANNED_WAIT,
+            MovementState.NO_PLAN,
+            MovementState.DISPATCH_QUEUE,
+        ):
+            self.assertFalse(state.is_traffic_blocked)
         waiting = engine(vehicles=1, tasks=0)
         self.place(waiting, [(10, 4)])
         vehicle = waiting.world.vehicles[0]
@@ -371,7 +397,11 @@ class TransitionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve_moves(e.world, requests, claim_scores={99: 1.0})
         with self.assertRaises(ValueError):
+            resolve_moves(e.world, requests, claim_scores={first.id: 10**400})
+        with self.assertRaises(ValueError):
             e.install_plans(PlanUpdates({}, {first.id: float("nan")}))
+        with self.assertRaises(ValueError):
+            e.install_plans(PlanUpdates({}, {first.id: 10**400}))
 
     def test_assignment_atomic_and_canonical_plan_cells(self) -> None:
         e = engine(vehicles=2, tasks=2)
