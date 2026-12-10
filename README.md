@@ -32,6 +32,7 @@
 ```shell
 python -m pip install -r requirements.txt
 python -B main.py algorithms
+python -B main.py
 python -B main.py serve --port 8770
 ```
 

@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 from pathlib import Path
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
 from framework.runtime import ROOT, run_directory
 
@@ -39,15 +42,34 @@ class HeadlessParameterTests(unittest.TestCase):
     def test_config_overrides_use_parsed_argument_presence(self) -> None:
         folder = run_directory("cli-explicit-arguments")
         config = folder / "scenario.json"
-        config.write_text(json.dumps({"vehicles": 4, "tasks": 0, "device": "cpu"}), encoding="utf-8")
-        cases = (((), 4), (("--veh", "2"), 2), (("--veh=2",), 2), (("--vehicles", "8"), 8))
-        for flags, expected in cases:
+        config.write_text(
+            json.dumps(
+                {
+                    "vehicles": 4,
+                    "tasks": 0,
+                    "device": "cpu",
+                    "junction_wait_weight": 2.0,
+                    "junction_position_bonus": 40.0,
+                }
+            ),
+            encoding="utf-8",
+        )
+        cases = (
+            ((), 4, 2.0, 40.0),
+            (("--veh", "2"), 2, 2.0, 40.0),
+            (("--veh=2",), 2, 2.0, 40.0),
+            (("--vehicles", "8"), 8, 2.0, 40.0),
+            (("--junction-wait-weight", "3.5", "--junction-position-bonus", "12"), 4, 3.5, 12.0),
+        )
+        for flags, vehicles, wait_weight, position_bonus in cases:
             with self.subTest(flags=flags):
                 result = self.cli("run", "--config", str(config), *flags)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 output = json.loads(result.stdout)["results"][0]["output"]
                 saved = json.loads(Path(output).read_text(encoding="utf-8"))
-                self.assertEqual(saved["config"]["vehicles"], expected)
+                self.assertEqual(saved["config"]["vehicles"], vehicles)
+                self.assertEqual(saved["config"]["junction_wait_weight"], wait_weight)
+                self.assertEqual(saved["config"]["junction_position_bonus"], position_bonus)
 
     def test_run_merges_config_with_explicit_parameter_overrides(self) -> None:
         folder = run_directory("cli-parameter-check")
@@ -109,6 +131,10 @@ class HeadlessParameterTests(unittest.TestCase):
             "candidate_count=wrong",
             "--planning-param",
             "occupancy_weight=7",
+            "--junction-wait-weight",
+            "5",
+            "--junction-position-bonus",
+            "25",
             "--seeds",
             "4",
             "4",
@@ -123,6 +149,8 @@ class HeadlessParameterTests(unittest.TestCase):
             saved = json.loads(Path(job["output"]).read_text(encoding="utf-8"))
             self.assertEqual(saved["config"]["planning_options"]["occupancy_weight"], 7.0)
             self.assertEqual(saved["config"]["planning_options"]["candidate_count"], 6)
+            self.assertEqual(saved["config"]["junction_wait_weight"], 5.0)
+            self.assertEqual(saved["config"]["junction_position_bonus"], 25.0)
             self.assertEqual(saved["parameters"]["planning"]["adjustments"][0]["effective"], 6)
 
     def test_invalid_parameters_use_defaults_and_report_effective_values(self) -> None:
@@ -164,6 +192,47 @@ class HeadlessParameterTests(unittest.TestCase):
 
     def test_missing_config_file_reports_argument_error(self) -> None:
         folder = run_directory("cli-missing-config")
-        result = self.cli("run", "--config", str(folder / "missing.json"))
+        config = folder / "missing.json"
+        result = self.cli("run", "--config", str(config))
         self.assertEqual(result.returncode, 2)
         self.assertIn("Could not read config", result.stderr)
+
+    def test_serve_output_format_distinguishes_implicit_and_explicit_invocation(self) -> None:
+        import main as entry_point
+
+        fake_catalog = {"categories": {"assignment": [], "planning": []}, "rejected": []}
+
+        class FakeRegistry:
+            def catalog(self) -> dict[str, object]:
+                return fake_catalog
+
+        class FakeServer:
+            def __init__(self, address: tuple[str, int], registry: object, runtime_timeout: float = 0.0) -> None:
+                self.address = address
+                self.registry = registry
+                self.runtime_timeout = runtime_timeout
+                self.server_port = 8770
+                self.closed = False
+
+            def serve_forever(self) -> None:
+                raise KeyboardInterrupt
+
+            def server_close(self) -> None:
+                self.closed = True
+
+        with (
+            patch.object(entry_point.Registry, "discover", return_value=FakeRegistry()),
+            patch("framework.server.Server", FakeServer),
+        ):
+            implicit_stdout = io.StringIO()
+            with contextlib.redirect_stdout(implicit_stdout):
+                implicit_code = entry_point.main([])
+            self.assertEqual(implicit_code, 0)
+            self.assertEqual(implicit_stdout.getvalue().strip(), "Serving at http://127.0.0.1:8770")
+
+            explicit_stdout = io.StringIO()
+            with contextlib.redirect_stdout(explicit_stdout):
+                explicit_code = entry_point.main(["serve", "--port", "0"])
+            self.assertEqual(explicit_code, 0)
+            payload = json.loads(explicit_stdout.getvalue())
+            self.assertEqual(payload, {"url": "http://127.0.0.1:8770", "algorithms": fake_catalog})

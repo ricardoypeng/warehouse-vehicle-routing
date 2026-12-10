@@ -58,7 +58,7 @@ const [debugPort='9222',serverPort='8770']=process.argv.slice(2);
     })()`);
     assert.equal(activityCheck.retained,settings.frontend.activity_limit);
     assert.equal(activityCheck.displayed,Math.min(settings.frontend.activity_limit,settings.frontend.activity_display_limit));
-    assert(await evaluate("Array.from(document.querySelectorAll('.parking-card')).every(card=>card.textContent.includes('库内合计')&&card.textContent.includes('其中待出'))"));
+    assert(await evaluate("Array.from(document.querySelectorAll('.parking-card')).every(card=>card.textContent.includes('Parked')&&card.textContent.includes('Queued'))"));
     const rates=await evaluate(`(()=>{
       const before=$('speed').value;
       setRequestRate(${settings.frontend.request_rate_max}+100);

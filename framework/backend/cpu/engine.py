@@ -72,6 +72,51 @@ def _settle_free_moves(
     return settled
 
 
+def _is_finite_claim_score(value: object) -> bool:
+    """
+    Return whether a submitted claim value is a finite number.
+
+    Integer values are converted explicitly so huge Python integers raise a
+    ValueError from the caller instead of leaking a float conversion
+    OverflowError through the validation interface.
+
+    Args:
+        value (object): Candidate claim score from a planner.
+
+    Returns:
+        bool: True only for finite int or float values.
+    """
+    if type(value) not in (int, float):
+        return False
+    try:
+        return isfinite(float(value))
+    except OverflowError:
+        return False
+
+
+def _validate_claim_scores(
+    claim_scores: Mapping[int, float], vehicles: Mapping[int, Vehicle],
+) -> None:
+    """
+    Validate planner-provided complete claim scores before arbitration or install.
+
+    Args:
+        claim_scores (Mapping[int, float]): Submitted complete scores by vehicle ID.
+        vehicles (Mapping[int, Vehicle]): Known vehicles in the current world.
+
+    Raises:
+        ValueError: If the scores are not a mapping, name an unknown vehicle, or
+            contain a non-finite or non-numeric value.
+    """
+    if not isinstance(claim_scores, Mapping):
+        raise ValueError("claim scores must be a mapping")
+    for identity, score in claim_scores.items():
+        if type(identity) is not int or identity not in vehicles:
+            raise ValueError(f"Invalid claim score vehicle: {identity!r}")
+        if not _is_finite_claim_score(score):
+            raise ValueError(f"Invalid claim score for vehicle {identity}: {score!r}")
+
+
 def resolve_moves(
     world: World, requests: dict[int, Cell], *,
     claim_scores: Mapping[int, float] | None = None,
@@ -114,13 +159,7 @@ def resolve_moves(
     """
     vehicles = world.vehicles
     if claim_scores is not None:
-        if not isinstance(claim_scores, Mapping):
-            raise ValueError("claim scores must be a mapping")
-        for identity, score in claim_scores.items():
-            if type(identity) is not int or identity not in vehicles:
-                raise ValueError(f"Invalid claim score vehicle: {identity!r}")
-            if type(score) not in (int, float) or not isfinite(score):
-                raise ValueError(f"Invalid claim score for vehicle {identity}: {score!r}")
+        _validate_claim_scores(claim_scores, vehicles)
     moving = {}
     reasons = {}
     for identity, dest in requests.items():
@@ -390,13 +429,7 @@ class Engine:
         """
         if not isinstance(updates, PlanUpdates) or not isinstance(updates.plans, Mapping):
             raise ValueError("update must return PlanUpdates(mapping)")
-        if not isinstance(updates.claim_scores, Mapping):
-            raise ValueError("claim_scores must be a mapping")
-        for identity, score in updates.claim_scores.items():
-            if type(identity) is not int or identity not in self.world.vehicles:
-                raise ValueError(f"Invalid claim score vehicle: {identity!r}")
-            if type(score) not in (int, float) or not isfinite(score):
-                raise ValueError(f"Invalid claim score for vehicle {identity}: {score!r}")
+        _validate_claim_scores(updates.claim_scores, self.world.vehicles)
         checked = {}
         for identity, plan in updates.plans.items():
             v = self.world.vehicles.get(identity)
