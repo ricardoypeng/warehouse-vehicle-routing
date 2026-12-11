@@ -74,6 +74,8 @@ Parallel GPU jobs each create a CUDA context. Measure single-GPU throughput dire
 
 `run` uses the configured seed unless you pass `--seed`. Without `--seeds`, `batch` uses the same single-seed rule. Pass `--seeds 0 1 2` to run three trials. A single-seed batch still writes to the batch directory.
 
+Run `python -B tests/reproduce_report.py` for a four-trial CPU check of the report. The [reproduction guide](docs/testing.md#report-experiments) also covers all 48 ablations and the 648-trial serial matrix.
+
 ## Map and interaction
 
 Click **Start** to watch vehicles leave the parking area, pick up cargo, and deliver it. The dashed line shows the selected vehicle's remaining route.
