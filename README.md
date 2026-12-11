@@ -50,6 +50,10 @@ Open the service URL printed at startup. The page connects to the server's first
 
 At startup, the registry imports algorithm modules in separate spawn subprocesses and runs a small scenario through completion. Only algorithms that pass interface, movement legality, and progress checks appear in the selection list. The catalog response retains failure and timeout reasons. This self-check verifies basic compatibility. Performance and completion on larger scenarios require separate evaluation.
 
+To try the Passage-Time planner, select **Passage-Time + Full-Path Reservation A\*** under **Planning**, click **Restore Default Parameters**, then click **Apply / Reset**.
+
+![Selecting the Passage-Time planner and applying its default parameters](docs/images/pt-config-en.gif)
+
 ## Headless and parallel runs
 
 ```shell
@@ -71,6 +75,10 @@ Parallel GPU jobs each create a CUDA context. Measure single-GPU throughput dire
 `run` uses the configured seed unless you pass `--seed`. Without `--seeds`, `batch` uses the same single-seed rule. Pass `--seeds 0 1 2` to run three trials. A single-seed batch still writes to the batch directory.
 
 ## Map and interaction
+
+Click **Start** to watch vehicles leave the parking area, pick up cargo, and deliver it. The dashed line shows the selected vehicle's remaining route.
+
+![Eight vehicles moving through the warehouse with the selected vehicle's route highlighted](docs/images/pt-run-en.gif)
 
 - Shelves are drawn in labeled groups with selectable access points along their upper and lower edges.
 - Select a vehicle on the map or in the table to see its selection ring, current goal, actual remaining movement plan, and pickup and drop-off locations. Parked vehicles are selectable from the table.
