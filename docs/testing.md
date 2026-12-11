@@ -4,11 +4,29 @@
 
 This guide covers test scenarios, expected results, commands, and coverage limits. The test source defines the assertions. Update the corresponding entries when adding or changing tests.
 
+## Report experiments
+
+From the repository root, use Python 3.10+ with the standard library. Each command runs independently of `main.py self-test` and requires no archived data, browser or GPU.
+
+| Command | CPU trials | Purpose |
+| --- | ---: | --- |
+| `python -B tests/reproduce_report.py` | 4 | Check two paired comparisons at seed 1 against the original trial records |
+| `python -B tests/reproduce_report.py ablations` | 48 | Reproduce Section 5.4, Tables 7 and 8, across seeds 0, 1 and 2 |
+| `python -B tests/reproduce_report.py matrix` | 648 | Run the nine scenarios serially with three allocators, eight planners and three seeds |
+
+The quick check expects 1,000 tasks in 640 ticks with Matrix Routes diagnosis (80 vehicles) and 420 tasks at the 3,000-tick limit without it. With 150 vehicles, full PassageTime finishes in 620 ticks and the variant without jam penalties completes 618 tasks at the limit. Two runs reaching the limit are expected. A reference mismatch or execution error returns a nonzero exit code. Timing varies by machine.
+
+The [runner](../tests/reproduce_report.py) isolates each trial in a fresh process. Ablation A bypasses only planner-side diagnosis. The kernel still arbitrates all moves. Ablation B uses the historical jam rule based on active vehicles currently on each road. The matrix uses the current planner, including road compression and jam detection based on movement origins. The historical and current versions are [compared here](algorithm-comparison-2026-12-10.md#completed-serial-pt-runs).
+
+Quick and ablation runs default to four workers. Append `--workers 1` to reduce memory use or `--workers 10` to match the original ablation concurrency. The full matrix can take many hours. Every scenario has 1,000 tasks and a 3,000-tick budget except the 128-vehicle case, which allows 5,000 ticks.
+
+The command prints a unique path under `tmp/runs/`. JSON includes per-trial measurements, task hashes and grouped summaries. The ablation field `fleet_wait_rate` measures active wait share, `wait / (wait + distance)`. The matrix uses `wait / (vehicles × ticks)`. Neither file needs a hostname, local path or browser profile.
+
 ## Test layers
 
 | Layer | Entry point | Purpose |
 | --- | --- | --- |
-| Automated backend tests | `self-test` in [main.py](../main.py) | Runs 185 Python unittest cases covering entities, movement, tasks, algorithms, parameters, HTTP, and parallel execution |
+| Automated backend tests | `self-test` in [main.py](../main.py) | Runs 193 Python unittest cases covering entities, movement, tasks, algorithms, parameters, HTTP, and parallel execution |
 | Browser regressions | `browser_*.cjs` in the [test directory](../tests/) | Checks real-browser interaction, parameter editing, events, list expansion, and render stability. Counted separately from Python cases |
 | Algorithm startup checks | [Registry](../framework/registry.py) | Imports candidates and runs a small scenario. Only passing algorithms enter the selection list |
 | Static type checking | [Python framework code](../framework/) plus algorithms, entry points, and tests | Checks type contracts independently of runtime behavior and algorithm performance |
@@ -32,7 +50,7 @@ Retain independent coverage for these behaviors.
 - Distance arrays and route candidates have distinct representations, accounting, and call sites.
 - Backend JSON and browser behavior require separate verification. Playback races and render stability need dedicated checks beyond basic clicks.
 
-The [test directory](../tests/) contains `probe_*.py` fixtures for errors, hangs, slow progress, and explicit waiting. The 185 Python method count excludes these fixture modules. Keep them for reproducible failure conditions.
+The [test directory](../tests/) contains `probe_*.py` fixtures for errors, hangs, slow progress, and explicit waiting. The 193 Python method count excludes these fixture modules. Keep them for reproducible failure conditions.
 
 | Change scope | Verification |
 | --- | --- |

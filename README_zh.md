@@ -70,6 +70,8 @@ GPU 并行任务各自创建 CUDA 上下文；单卡吞吐是否改善需要实�
 
 `run` 使用配置中的 seed，显式 `--seed` 覆盖它。`batch` 未传 `--seeds` 时使用同样的单个 seed；显式 `--seeds 0 1 2` 才执行对应的多个试验。单 seed 的 batch 仍输出到 batch 目录。
 
+运行 `python -B tests/reproduce_report.py` 可用 CPU 快速核对报告中的四次对照实验。[复现说明](docs_zh/testing.md#报告实验复现) 还提供完整的 48 次消融实验和 648 次串行主实验命令。
+
 ## 地图与交互
 
 - 货架按组绘制并显示编号，上下边缘显示可点选的存取点。
