@@ -1,33 +1,35 @@
-# Warehouse Vehicle Routing 仓库小车路线规划
+# Warehouse Vehicle Routing
 
-独立的格点仓库仿真框架。核心规则是：**算法更新移动计划，小车按计划执行，内核仲裁并同步更新世界状态。** 可独立运行，支持网页交互、命令行仿真和批量实验。
+[简体中文](README_zh.md)
 
-## 目录与入口
+A standalone grid-based warehouse simulator for browser interaction, command-line simulations, and batch experiments. **Algorithms propose movement plans, vehicles follow those plans, and the kernel arbitrates moves and updates the world synchronously.**
 
-| 目录或入口 | 职责 |
+## Project layout
+
+| Path | Purpose |
 | --- | --- |
-| [main.py](main.py) | 网页服务、无界面运行、并行批量、自检和算法目录入口 |
-| [docs](docs/) | 架构、算法扩展、HTTP API 和测试用例文档 |
-| [framework/frontend](framework/frontend/) | 无构建依赖的 HTML、CSS、Canvas 前端 |
-| [framework/backend](framework/backend/) | 实体、只读接口和配置 |
-| [CPU 后端](framework/backend/cpu/) | 地图生成、仿真内核和全部计算的 CPU 实现 |
-| [CUDA 后端](framework/backend/cuda/) | 可选的 PyTorch CUDA 计算，实现同一计算接口 |
-| [algorithms](algorithms/) | 按 assignment、planning 分类的可发现算法插件 |
-| [tests](tests/) | 实体、移动、插件自检、HTTP 隔离和并行确定性测试 |
-| [tools](tools/) | 性能基准等独立开发与实验工具 |
-| `tmp/` | 所有运行结果、测试输出、临时文件和可控缓存 |
+| [main.py](main.py) | Web server, headless runs, parallel batches, self-tests, and the algorithm catalog |
+| [English documentation](docs/) · [Chinese documentation](docs_zh/) | Architecture, algorithm development, HTTP API, tests, and benchmarks |
+| [framework/frontend](framework/frontend/) | HTML, CSS, and Canvas frontend with no build dependencies |
+| [framework/backend](framework/backend/) | Domain entities, read-only contracts, and configuration |
+| [CPU backend](framework/backend/cpu/) | Map generation, simulation kernel, and CPU implementations of all compute operations |
+| [CUDA backend](framework/backend/cuda/) | Optional PyTorch CUDA implementation of the same compute interface |
+| [algorithms](algorithms/) | Discoverable assignment and planning plugins |
+| [tests](tests/) | Entity, movement, plugin self-check, HTTP isolation, and parallel determinism tests |
+| [tools](tools/) | Standalone development and experiment tools, including benchmarks |
+| `tmp/` | Run results, test output, temporary files, and managed caches |
 
-每个 HTTP 或命令行世界由独立进程执行。默认连续 30 秒没有完成 tick 的进展时终止该进程；`serve`、`run`、`batch` 可通过 `--runtime-timeout` 设置秒数。长运行会定期报告进展，持续推进时不受总耗时限制。HTTP 失败世界可查看最后一次完整状态并应用配置重置。
+Each HTTP or CLI world runs in its own process. By default, the controller terminates a process after 30 seconds without a completed tick. Set `--runtime-timeout` in seconds with `serve`, `run`, or `batch`. Long runs report progress periodically and can continue as long as ticks are completing. For a failed HTTP world, you can retrieve the last complete state and apply a configuration to reset it.
 
-源码兼容 Python 3.10+。CPU 模式只使用标准库，不要求 PyTorch。CUDA 使用环境中已有的 CUDA 版 PyTorch；缺少依赖、驱动不可用或计算失败时，自动回退 CPU，并在状态中报告原因。默认自动检测计算后端，CUDA 不可用时使用 CPU；也可显式选择 CPU。当前 CUDA 加速范围是矩阵候选生成与路线评分（算法按需向后端领取 tensor 入口），仿真状态推进仍在 CPU。
+The source supports Python 3.10 and later. CPU mode uses only the standard library. CUDA mode uses a CUDA-enabled PyTorch installation in the active environment. Missing dependencies, unavailable drivers, and compute failures trigger CPU fallback with a reason in the backend status. The default selects the backend automatically, and you can explicitly select CPU. CUDA accelerates matrix candidate generation and route scoring. Algorithms request a tensor entry as needed, and simulation ticks run on the CPU.
 
-资源预算和运行限制统一在 [配置目录](config/README.md) 修改，重启服务或重新执行命令后生效。
+Change budgets and runtime limits in the [configuration directory](config/README.md). Changes take effect on the next server start or CLI invocation.
 
-## 环境与启动
+## Setup and startup
 
-准备 Python 3.10 或更新版本的独立虚拟环境，使用 venv 或 Conda 均可。以下命令均在项目根目录执行；其中 `python` 指所选环境的解释器。
+Create a dedicated Python 3.10 or newer environment with venv or Conda. Run the commands below from the project root using that environment's `python`.
 
-基础安装入口为 [requirements.txt](requirements.txt)。CPU 运行、后端测试和基准工具只依赖标准库，因此该文件没有第三方包条目。Python 版本由所选解释器或虚拟环境决定，pip requirements 不负责安装 Python。
+The base install uses [requirements.txt](requirements.txt). CPU runs, backend tests, and benchmarks depend only on the standard library, so the file has no third-party packages. The environment determines the Python version.
 
 ```shell
 python -m pip install -r requirements.txt
@@ -36,19 +38,19 @@ python -B main.py
 python -B main.py serve --port 8770
 ```
 
-需要 NVIDIA CUDA 矩阵候选生成与路线评分时，在同一环境安装 [CUDA requirements](requirements-cuda.txt)：
+For NVIDIA CUDA matrix candidate generation and route scoring, install the [CUDA requirements](requirements-cuda.txt) in the same environment.
 
 ```shell
 python -m pip install -r requirements-cuda.txt
 ```
 
-该文件包含基础 requirements，并固定已验证的 PyTorch CUDA wheel。具体版本及验证方法见 [CUDA 环境说明](docs/benchmarks.md#cuda-验证环境)。后端测试使用 Python 自带的 unittest，无需 pytest；浏览器测试另外需要 Node.js 22+ 和 Chromium，见 [测试说明](docs/testing.md)。
+The CUDA requirements include the base requirements and pin a verified PyTorch CUDA wheel. See the [verified CUDA environment](docs/benchmarks.md#verified-cuda-environment) for versions and verification. Backend tests use Python's built-in unittest. Browser tests also require Node.js 22+ and Chromium. See the [testing guide](docs/testing.md).
 
-在浏览器打开启动输出中的服务地址。页面始终连接服务端第一个世界；没有世界时自动创建一个。刷新页面保留该世界的配置和进度，应用配置只重置第一个世界。额外世界通过批量 API 创建和删除，命令行批量实验仍使用独立世界。使用 `--host` 指定监听接口，使用 `--port` 修改端口；`--port 0` 自动选择空闲端口。服务没有鉴权，默认只监听 127.0.0.1；使用 `--host` 绑定非回环地址前确认网络可信。
+Open the service URL printed at startup. The page connects to the server's first world and creates one if none exists. Refreshing preserves its configuration and progress. Applying a configuration resets only the first world. The batch API can create and delete additional worlds, and CLI batch experiments use independent worlds. Use `--host` to select the listening interface, `--port` to set the port, or `--port 0` to choose a free port automatically. The service has no authentication and binds to 127.0.0.1 by default. Use a trusted network for a non-loopback binding.
 
-启动会在独立的 spawn 子进程中导入算法模块，并试跑小型完整场景。只有接口、移动合法性和场景推进检查通过的算法才进入可选列表。失败和超时原因保留在算法目录响应中。自检是调用兼容性检查，不是性能或任意场景完成率保证。
+At startup, the registry imports algorithm modules in separate spawn subprocesses and runs a small scenario through completion. Only algorithms that pass interface, movement legality, and progress checks appear in the selection list. The catalog response retains failure and timeout reasons. This self-check verifies basic compatibility. Performance and completion on larger scenarios require separate evaluation.
 
-## 无界面和并行运行
+## Headless and parallel runs
 
 ```shell
 python -B main.py run --assignment road_greedy --planning shortest_path --vehicles 8 --tasks 24 --ticks 3000
@@ -58,59 +60,59 @@ python -B main.py batch --planning traffic_aware --seeds 0 1 2 3 --workers 4 --v
 python -B main.py self-test
 ```
 
-无界面模式没有网页请求、渲染或每 tick 全量 JSON 导出，只在结束时生成结果。每次调用生成独立运行目录，每个任务也有独立子目录；并行采用 spawn 进程，各自拥有世界、算法实例和随机数生成器。相同 seed 的任务定义通过 hash 核对。
+Headless mode skips browser requests, rendering, and per-tick full JSON export. It writes results at the end. Each invocation uses its own run directory, and each job has its own subdirectory. Parallel spawn workers own independent worlds, algorithm instances, and random number generators. Use the task hash to verify that runs with the same seed use the same task definitions.
 
-`run` 和 `batch` 都支持 `--planning-param NAME=VALUE`、`--assignment-param NAME=VALUE`，可重复传入多个参数，例如 `--planning-param distance_weight=2 --planning-param occupancy_weight=12`。
+Both `run` and `batch` accept repeatable `--planning-param NAME=VALUE` and `--assignment-param NAME=VALUE` overrides, such as `--planning-param distance_weight=2 --planning-param occupancy_weight=12`.
 
-`--config` 可读取 JSON 配置；明确传入的命令行选项覆盖对应配置值。参数覆盖按键合并；未覆盖的参数保留配置文件值或算法默认值。算法参数名未知时忽略，错误类型或越界值使用对应默认值；运行输出和结果记录完整生效参数及处理原因。配置文件无法读取或 JSON 语法错误时按命令行参数错误退出。算法名称必须来自本次启动验证通过的目录。结果路径由程序打印，全部位于本目录的 `tmp/` 内。
+Use `--config` to load JSON configuration. Explicit CLI options override the corresponding values, and algorithm parameters merge by key. Unspecified keys keep the file value or algorithm default. Unknown parameter names are ignored. Wrong types and out-of-range values fall back to the corresponding defaults. The CLI and saved results record the full effective parameters and adjustment reasons. Unreadable config files and malformed JSON cause a CLI argument error. Select algorithm names from the catalog validated at startup. The CLI prints result paths under the project's `tmp/` directory.
 
-GPU 并行任务各自创建 CUDA 上下文；单卡吞吐是否改善需要实测，不能把 CPU 进程数直接当成 GPU 加速倍数。
+Parallel GPU jobs each create a CUDA context. Measure single-GPU throughput directly, since worker count alone does not predict speedup.
 
-`run` 使用配置中的 seed，显式 `--seed` 覆盖它。`batch` 未传 `--seeds` 时使用同样的单个 seed；显式 `--seeds 0 1 2` 才执行对应的多个试验。单 seed 的 batch 仍输出到 batch 目录。
+`run` uses the configured seed unless you pass `--seed`. Without `--seeds`, `batch` uses the same single-seed rule. Pass `--seeds 0 1 2` to run three trials. A single-seed batch still writes to the batch directory.
 
-## 地图与交互
+## Map and interaction
 
-- 货架按组绘制并显示编号，上下边缘显示可点选的存取点。
-- 点选小车或车辆表行，显示选中外圈、当前目标、实际剩余移动计划和取放位置；停车车辆也可从表中选择。
-- 点选任务显示绿色取货框、橙色放货框；仅在任务仍执行中时联动该车当前路线，历史任务不会误显示新任务路线。
-- 存取点、货架、普通格点、道路和停车区各有独立详情；车辆和任务表支持键盘选择。
-- 金色货箱表示载货，白色空框表示空载；取货中、卸货中和等待有独立状态。载货由后端执行阶段推导，取货服务完成后载货，卸货完成后空载。
-- 车道方向、存取点、选中路线、全车路线可分别切换；单步固定推进一 tick，连续播放可按批量推进。
-- 支持任务筛选、停车区库内/排队数量、道路统计，以及布局、装卸和任务发布配置。
-- 超大场景会按比例缩放地图。车辆和任务列表默认各显示 50 行；滚到已显示列表底部，可收回到 50 行、每次再显示 50 行或显示全部。未扩张时禁用收回，全部显示后禁用显示更多和显示全部；切换任务筛选或重置场景会恢复默认行数。
-- 算法参数框随所选算法展示可调字段、默认值和当前生效值，支持编辑、恢复默认及通过完整 JSON 配置导入；点击应用后创建新场景生效。
+- Shelves are drawn in labeled groups with selectable access points along their upper and lower edges.
+- Select a vehicle on the map or in the table to see its selection ring, current goal, actual remaining movement plan, and pickup and drop-off locations. Parked vehicles are selectable from the table.
+- Select a task to see its green pickup and orange drop-off markers. The vehicle's current route is linked only while that task is active.
+- Access points, shelves, ordinary cells, roads, and depots have their own details. Vehicle and task tables support keyboard selection.
+- A gold box indicates cargo, and a white outline indicates an empty vehicle. Loading, unloading, and waiting have separate statuses. The backend derives cargo from the execution stage. The vehicle carries cargo after loading completes and becomes empty after unloading.
+- Toggle lane directions, access points, the selected route, and all routes independently. Single-step advances exactly one tick. Playback can advance in batches.
+- The interface supports task filters, parked and queued depot counts, road statistics, and configuration for layout, service times, and task release.
+- Large maps scale to fit. Vehicle and task lists initially show 50 rows each. At the bottom of each list, you can collapse to 50, show 50 more, or show all. Collapse is disabled before expansion. Show more and Show all are disabled after all rows are shown. Changing the task filter resets the task list, and resetting the scenario resets both lists.
+- Algorithm controls show editable fields, defaults, and effective values for the selected algorithm. You can edit values, restore defaults, or import a full JSON configuration. Applying the configuration creates a new scenario with those values.
 
-浏览器交互检查脚本见 [browser_frontend.cjs](tests/browser_frontend.cjs)、[browser_batch_events.cjs](tests/browser_batch_events.cjs)、[browser_parameters.cjs](tests/browser_parameters.cjs) 、[browser_expandable_lists.cjs](tests/browser_expandable_lists.cjs) 、[browser_render_stability.cjs](tests/browser_render_stability.cjs) 、[browser_world_lifecycle.cjs](tests/browser_world_lifecycle.cjs) 、[browser_playback_race.cjs](tests/browser_playback_race.cjs)、[browser_settings.cjs](tests/browser_settings.cjs) 、[browser_algorithm_fallback.cjs](tests/browser_algorithm_fallback.cjs) 和 [browser_explicit_wait.cjs](tests/browser_explicit_wait.cjs)，使用 Node 22+ 通过 CDP 连接无头浏览器执行；它们不属于 Python self-test 的测试计数。
+Browser interaction checks include [browser_frontend.cjs](tests/browser_frontend.cjs), [browser_batch_events.cjs](tests/browser_batch_events.cjs), [browser_parameters.cjs](tests/browser_parameters.cjs), [browser_expandable_lists.cjs](tests/browser_expandable_lists.cjs), [browser_render_stability.cjs](tests/browser_render_stability.cjs), [browser_world_lifecycle.cjs](tests/browser_world_lifecycle.cjs), [browser_playback_race.cjs](tests/browser_playback_race.cjs), [browser_settings.cjs](tests/browser_settings.cjs), [browser_algorithm_fallback.cjs](tests/browser_algorithm_fallback.cjs), and [browser_explicit_wait.cjs](tests/browser_explicit_wait.cjs). These scripts use Node.js 22+ and connect to a headless browser over CDP. They are counted separately from Python self-tests.
 
-## 深入改造
+## Architecture and extensions
 
-- [对象关系、执行顺序与状态边界](docs/architecture.md)
-- [算法目录、公共协议与各算法说明](docs/algorithms/README.md)
-- [HTTP API 和并行调用](docs/api.md)
-- [测试用例、运行方式与覆盖边界](docs/testing.md)
+- [Object relationships, execution order, and state boundaries](docs/architecture.md)
+- [Algorithm catalog, shared contracts, and implementation notes](docs/algorithms/README.md)
+- [HTTP API and parallel calls](docs/api.md)
+- [Test cases, commands, and coverage limits](docs/testing.md)
 
-仓库内置分配与规划算法，完整清单见 [算法目录](docs/algorithms/README.md)。其他算法可通过插件接口扩展，具体步骤见上方算法文档。
+The [algorithm catalog](docs/algorithms/README.md) lists the bundled assignment and planning algorithms. It also links to the plugin interface and development steps for adding algorithms.
 
-### 基准与比较工具
+### Benchmark and comparison tools
 
-使用 [规划器比较入口](tools/compare_planners.py) 可在相同地图、任务和 seed 下比较不同车数。示例显式指定 `road_greedy`，省略 `--assignment` 时该工具会同时比较 `fifo` 和 `road_greedy`：
+Use the [planner comparison tool](tools/compare_planners.py) to compare fleet sizes on the same map, tasks, and seeds. This example selects `road_greedy`. Omitting `--assignment` compares both `fifo` and `road_greedy`.
 
 ```shell
 python -B tools/compare_planners.py --planning shortest_path traffic_aware matrix_routes --assignment road_greedy --vehicles 8 20 30 40 --tasks 1000 --seeds 0 1 2 --ticks 3000 --output tmp/comparison/results.json
 ```
 
-需要比较标准规划算法的通过率、总耗时、仿真耗时、拥堵率和利用率时使用 [算法对比工具](tools/compare_algorithms.py)：
+Use the [algorithm comparison tool](tools/compare_algorithms.py) to compare completion rates, total times, simulation times, congestion, and utilization across the standard planners.
 
 ```shell
 python -B tools/compare_algorithms.py --planning shortest_path traffic_aware matrix_routes --vehicles 20 30 40 --seeds 0 1 2 --reps 3 --workers 8 --output tmp/analysis/standard-algorithms.json
 ```
 
-需要测量规划器的车数上限时使用 [车数极限工具](tools/fleet_limits.py)：
+Use the [fleet limit tool](tools/fleet_limits.py) to measure how completion changes with fleet size.
 
 ```shell
 python -B tools/fleet_limits.py --planning shortest_path traffic_aware matrix_routes --vehicles 40 50 60 70 80 --seeds 0 1 2 --ticks 4000 --output tmp/analysis/fleet-limits.json
 ```
 
-运行时的 `tmp/runtime/<pid>/` 为进程私有临时目录，当前保留供故障排查；程序不会按 PID 猜测并删除其他进程目录。确认相关服务、作业与子进程已全部退出后，可以手动清理这些运行时目录。`tmp/cache/` 保留可复用计算缓存，`tmp/runs/` 保留运行结果，清理由使用者决定。服务启动信息和未捕获异常输出到终端，HTTP 访问日志不落盘。
+The simulator retains process-private directories under `tmp/runtime/<pid>/` for troubleshooting and leaves other processes' directories alone. You can remove these directories after their services, jobs, and subprocesses have exited. `tmp/cache/` holds reusable compute caches, and `tmp/runs/` holds run results. Clean them up as needed. The terminal receives startup messages and uncaught exceptions. HTTP access logs are kept off disk.
 
-性能实验入口、统计口径和已验证 CUDA 环境见 [性能基准与复现](docs/benchmarks.md)。
+See [performance benchmarks and reproduction](docs/benchmarks.md) for benchmarks, metric definitions, and the verified CUDA environment.

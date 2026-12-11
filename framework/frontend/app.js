@@ -195,9 +195,24 @@ const I18N={
       hungarian:{label:'Hungarian',description:'Maximize reachable assignments, then minimize total pickup distance'},
       shortest_path:{label:'Directed Shortest Path',description:'Generate a shortest route only when the plan is empty'},
       traffic_aware:{label:'Traffic-Aware',description:'Replan around occupied cells after sustained waiting'},
-      matrix_routes:{label:'Matrix Routes CPU/CUDA',description:'Score candidate routes with an interchangeable compute backend'}
+      whca_star:{label:'WHCA*',description:'Reserve cells and moves in a rolling space-time window in vehicle priority order'},
+      ecbs:{label:'ECBS',description:'Resolve conflicts in a rolling space-time window with two-level focal search'},
+      pibt:{label:'PIBT',description:'Coordinate next moves using priority inheritance and backtracking'},
+      matrix_routes:{label:'Matrix Routes CPU/CUDA',description:'Score candidate routes with an interchangeable compute backend'},
+      passage_time_astar:{label:'Passage-Time + Full-Path Reservation A*',description:'Directional passage-time tracking, inverse-order road reservations across the remaining path, junction entry/exit fees, complete claim scores, and block-triggered replanning'},
+      passage_time_next_road:{label:'Passage-Time + Next-Road Reservation A*',description:'Directional passage-time tracking, 1/distance next-road reservation, junction entry/exit fees, complete claim scores, and block-triggered replanning'}
     },
     parameters:{
+      whca_star:{
+        window:{label:'Planning Window (ticks)',description:'Number of future ticks searched from the current positions, including waits.'},
+        max_expansions:{label:'Low-Level Expansion Limit',description:'Shared per-tick search budget. Fall back to PIBT if the window remains unsolved.'}
+      },
+      ecbs:{
+        window:{label:'Planning Window (ticks)',description:'Number of future ticks searched from the current positions, including waits.'},
+        max_expansions:{label:'Low-Level Expansion Limit',description:'Shared per-tick search budget. Fall back to PIBT if the window remains unsolved.'},
+        weight:{label:'ECBS Cost Factor',description:'Suboptimality bound for the rolling-window model. A value of 1 selects the optimal window cost.'},
+        max_conflict_nodes:{label:'Conflict-Tree Expansion Limit',description:'Maximum high-level expansions per tick. Fall back to PIBT if the window remains unsolved.'}
+      },
       traffic_aware:{
         replan_wait:{label:'Replan Wait (ticks)',description:'Replan after this many consecutive waiting ticks.'},
         occupancy_penalty:{label:'Occupancy Heuristic Penalty',description:'Added only to the A* heuristic h for cells occupied by other vehicles; g remains pure step count.'}
@@ -208,6 +223,39 @@ const I18N={
         diversity_penalty:{label:'Diversity Penalty',description:'Penalty added to reused cells during candidate generation to encourage diverse routes.'},
         distance_weight:{label:'Distance Weight',description:'Weight per route step in candidate scoring.'},
         occupancy_weight:{label:'Occupancy Weight',description:'Weight per cell occupied by other vehicles in candidate scoring.'}
+      },
+      passage_time_astar:{
+        occupancy_threshold:{label:'Road Occupancy Threshold',description:'Increase edge cost when road occupancy strictly exceeds this threshold.'},
+        occupancy_penalty:{label:'Road Occupancy Multiplier',description:'Traversal cost multiplier applied to high-occupancy roads.'},
+        road_jam_wait_factor:{label:'Directed-Road Jam Wait Weight',description:'Cost added at a directed road entrance per consecutive jam tick; 0 disables this term.'},
+        jam_block_ticks:{label:'Consecutive Jam Threshold',description:'After consecutive jam ticks strictly exceed this value, add jam_block_penalty at the entrance cell (except the goal cell).'},
+        jam_block_penalty:{label:'Jam Block Penalty',description:'Extra entrance traversal cost once consecutive jam ticks exceed jam_block_ticks; 0 disables the fixed penalty, which clears automatically when the jam resolves.'},
+        reservation_factor:{label:'Road Reservation Factor',description:'Heuristic coefficient for road reservation load, applied only at road entrance cells.'},
+        reservation_roads:{label:'Reserved Road Count',description:'Maximum future roads beyond the current road to reserve; 0 reserves all.'},
+        reservation_alpha:{label:'Road Order Decay Exponent',description:'Base weight for the k-th future road is 1/(k+bias)^alpha.'},
+        reservation_entry_bias:{label:'Road Order Bias',description:'Offset added to road order k to reduce near-term reservation weight.'},
+        reservation_rank_decay:{label:'Rank Decay Ratio',description:'Multiplies the k-th future road weight by rho^(k-1); 1 disables decay.'},
+        reservation_include_current:{label:'Include Current Road',description:'Whether to include the remaining portion of the current road in reservations.'},
+        reservation_current_weight:{label:'Current Road Weight',description:'Weight multiplier for the current road when Include Current Road is enabled.'},
+        reservation_cap:{label:'Per-Road Reservation Cap',description:'Maximum reservation load per road after excluding this vehicle. Set to 0 for no cap.'},
+        junction_entry_factor:{label:'Junction Entry Reservation Factor',description:'Edge cost multiplier for other vehicles\' reservation load on a junction entry direction; 0 tracks without charging.'},
+        junction_exit_factor:{label:'Junction Exit Reservation Factor',description:'Edge cost multiplier for other vehicles\' reservation load on a junction exit direction; 0 tracks without charging.'},
+        junction_horizon:{label:'Junction Reservation Horizon',description:'Only count junction entry/exit events within the first N steps of the remaining plan; 0 counts the entire remaining plan.'},
+        junction_alpha:{label:'Junction Order Decay',description:'Weight for the k-th junction entry or exit event is 1/k^alpha.'},
+        junction_exit_weight:{label:'Junction Exit Load Weight',description:'Multiplier for junction exit reservation load in complete claim scores; only affects same-cell arbitration, 0 disables this feature.'}
+      },
+      passage_time_next_road:{
+        occupancy_threshold:{label:'Road Occupancy Threshold',description:'Increase edge cost when road occupancy strictly exceeds this threshold.'},
+        occupancy_penalty:{label:'Road Occupancy Multiplier',description:'Traversal cost multiplier applied to high-occupancy roads.'},
+        road_jam_wait_factor:{label:'Directed-Road Jam Wait Weight',description:'Cost added at a directed road entrance per consecutive jam tick; 0 disables this term.'},
+        jam_block_ticks:{label:'Consecutive Jam Threshold',description:'After consecutive jam ticks strictly exceed this value, add jam_block_penalty at the entrance cell (except the goal cell).'},
+        jam_block_penalty:{label:'Jam Block Penalty',description:'Extra entrance traversal cost once consecutive jam ticks exceed jam_block_ticks; 0 disables the fixed penalty, which clears automatically when the jam resolves.'},
+        reservation_factor:{label:'Road Reservation Factor',description:'Heuristic coefficient for road reservation load, applied only at road entrance cells.'},
+        junction_entry_factor:{label:'Junction Entry Reservation Factor',description:'Edge cost multiplier for other vehicles\' reservation load on a junction entry direction; 0 tracks without charging.'},
+        junction_exit_factor:{label:'Junction Exit Reservation Factor',description:'Edge cost multiplier for other vehicles\' reservation load on a junction exit direction; 0 tracks without charging.'},
+        junction_horizon:{label:'Junction Reservation Horizon',description:'Only count junction entry/exit events within the first N steps of the remaining plan; 0 counts the entire remaining plan.'},
+        junction_alpha:{label:'Junction Order Decay',description:'Weight for the k-th junction entry or exit event is 1/k^alpha.'},
+        junction_exit_weight:{label:'Junction Exit Load Weight',description:'Multiplier for junction exit reservation load in complete claim scores; only affects same-cell arbitration, 0 disables this feature.'}
       }
     }
   },

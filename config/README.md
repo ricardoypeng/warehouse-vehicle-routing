@@ -32,7 +32,7 @@ MatrixRoutes 的候选路线缓存由同一文件的 `MATRIX_ROUTE_CACHE_MIB` �
 - CLI 显式 `--runtime-timeout`、`--ticks`、`--workers`、`--host` 和 `--port` 覆盖相应默认值；配置中的资源上限仍由校验执行。
 - 前端启动时通过 `GET /api/settings` 获取场景默认值、数值范围和界面设置，不单独维护一套上限。前端批量推进上限还会被后端 step 上限截断。
 - CLI 的 `--config` 仍表示一次试验的 JSON 场景文件，不用于选择本目录或修改框架资源预算。
-- 各算法的策略参数继续由算法声明，通过 `assignment_options`、`planning_options` 或对应 CLI 参数修改，见 [算法公共规则](../docs/algorithms/common.md)。
+- 各算法的策略参数继续由算法声明，通过 `assignment_options`、`planning_options` 或对应 CLI 参数修改，见 [算法公共规则](../docs_zh/algorithms/common.md)。
 
 预算、时间间隔和数量应使用正值；场景默认值必须落在各自范围内。调整范围时同时检查默认场景及 [插件检查场景](execution.py)，保证它们仍合法。
 

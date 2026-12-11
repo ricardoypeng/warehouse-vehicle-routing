@@ -37,6 +37,11 @@ BUILT_IN_ALGORITHMS = {
     ("planning", "shortest_path"),
     ("planning", "traffic_aware"),
     ("planning", "matrix_routes"),
+    ("planning", "passage_time_astar"),
+    ("planning", "passage_time_next_road"),
+    ("planning", "whca_star"),
+    ("planning", "ecbs"),
+    ("planning", "pibt"),
 }
 
 
@@ -630,7 +635,10 @@ class DiscoveryAndAPITests(unittest.TestCase):
             catalog = request("/api/algorithms")
             self.assertIn("hungarian", {entry["id"] for entry in catalog["categories"]["assignment"]})
             planning_ids = {entry["id"] for entry in catalog["categories"]["planning"]}
-            self.assertTrue({"shortest_path", "traffic_aware", "matrix_routes"} <= planning_ids)
+            expected_planners = {
+                identity for category, identity in BUILT_IN_ALGORITHMS if category == "planning"
+            }
+            self.assertTrue(expected_planners <= planning_ids, expected_planners - planning_ids)
             a = request("/api/worlds", "POST", {"config": {"tasks": 4, "vehicles": 2, "device": "cpu"}})
             self.assertEqual(len(a["state"]["map"]["shelves"]), 9)
             self.assertEqual(len(a["state"]["map"]["access_points"]), 126)

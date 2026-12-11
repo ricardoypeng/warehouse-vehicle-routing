@@ -1,10 +1,12 @@
-# 性能基准与复现
+# Performance benchmarks and reproduction
 
-[后端基准入口](../tools/benchmark.py) 在全新子进程中运行真实引擎，覆盖任务发布、算法调用、移动仲裁、不变量检查和最终快照。它用于测量完整 tick 执行成本；HTTP 传输、进程引擎 IPC 和浏览器绘制分别测量，不包含在引擎 tick/s 中。
+[简体中文](../docs_zh/benchmarks.md)
 
-## 后端运行
+The [backend benchmark](../tools/benchmark.py) runs the real engine in a fresh subprocess, including task release, algorithm calls, movement arbitration, invariant checks, and the final snapshot. Engine ticks per second measure tick execution. HTTP transport, worker IPC, and browser rendering are measured separately.
 
-在仓库根目录执行：
+## Backend runs
+
+Run from the repository root.
 
 ```shell
 python -B tools/benchmark.py --scales default medium --seeds 0 1 2 --ticks 3000 --assignment fifo road_greedy --planning shortest_path --output tmp/benchmarks/comparison.json
@@ -12,15 +14,17 @@ python -B tools/benchmark.py --scales maximum --seeds 0 --ticks 1000 --assignmen
 python -B tools/benchmark.py --seeds 0 --ticks 300 --assignment road_greedy --planning shortest_path traffic_aware matrix_routes --output tmp/benchmarks/planners.json
 ```
 
-[基准配置](../config/benchmark.py) 保存三种规模、默认 tick 预算、默认 seed、默认基准的单次子进程超时和比较工具的长任务超时；命令行可覆盖场景选择、算法、预算和输出位置。输出必须位于仓库 `tmp/` 中。CPU 无第三方依赖，CUDA 可追加 `--device cuda`；实际后端及回退原因保存在每条结果中。
+The [benchmark configuration](../config/benchmark.py) defines three scales, default tick and seed settings, and separate trial timeouts for benchmarks and comparison tools. The CLI overrides scenarios, algorithms, budgets, and output. Keep output under `tmp/` in the repository. The CPU path needs no third-party packages. Add `--device cuda` to request CUDA. Every result records the effective backend and fallback reason.
 
-每条结果记录完整配置、task hash、实际 tick、是否完成、完成任务数、等待、距离、初始化时间、引擎执行时间、tick/s、总耗时及子进程端到端耗时。内存为该独立进程的高水位：Windows 使用 PeakWorkingSetSize，Linux/macOS 使用 peak RSS；两个指标不能直接跨平台比较。初始化时间包含插件发现、自检、静态路口表构建和任务指纹；内存高水位也包含该阶段。引擎时间包含最终快照，只统计 tick 推进。
+Each result includes the full configuration, task hash, actual ticks, completion status and count, waits, distance, initialization time, engine time, ticks per second, total time, and end-to-end subprocess time. Peak process memory is PeakWorkingSetSize on Windows and peak RSS on Linux and macOS. Compare those metrics within the same platform. Initialization includes plugin discovery, self-checks, static junction table construction, and task fingerprinting. Peak memory includes initialization. Engine time covers tick advancement including the final snapshot.
 
-`finished=false` 表示在预算耗尽时尚未完成，实际 tick 不能解释为完成全部任务所需的 tick。增加 `--ticks` 可以观察更长运行；内置局部规划器可能长期受阻，因此不保证增加预算后一定完成。每个 trial 结束后，将成功结果或错误记录追加到同一个汇总 report 的 `results` 列表，并通过 pending 文件原子替换输出文件；单次 trial 失败后继续执行后续试验，已写入的结果保留。
+`finished=false` means the run was incomplete when its budget ran out. The recorded ticks measure only the observed run. A larger `--ticks` shows longer behavior, though local planners can stay blocked. After each trial, the tool adds a result or error to the summary's `results` and atomically replaces the output using a pending file. Later trials continue after an error, and recorded results are retained.
 
-## 算法对比与车数极限
+## Algorithm comparisons and fleet limits
 
-[tools/compare_algorithms.py](../tools/compare_algorithms.py) 在相同任务集上比较任意 assignment/planning 组合，输出通过率、总耗时、仿真耗时、拥堵率、利用率、车队等待率和移动率。每个 trial 独立子进程；输出必须位于项目 `tmp/`。
+The [multi-vehicle assignment and routing experiment](algorithm-comparison-2026-12-10.md) covers all algorithm combinations in nine scenarios, reasons for incomplete runs, and large-map reruns.
+
+[tools/compare_algorithms.py](../tools/compare_algorithms.py) compares assignment and planning combinations on the same task sets. It reports completion rate, total and simulation time, congestion, utilization, fleet waiting, and fleet movement. Each trial has a separate subprocess. Keep the output in project `tmp/`.
 
 ```shell
 python -B tools/compare_algorithms.py \
@@ -29,7 +33,7 @@ python -B tools/compare_algorithms.py \
   --output tmp/analysis/standard-algorithms.json
 ```
 
-省略 `--planning` 时使用标准规划器 `shortest_path`、`traffic_aware` 和 `matrix_routes`，省略 `--assignment` 时使用 `road_greedy`。自定义或插件算法需要显式传入。算法参数可通过 JSON 文本或文件指定：
+The default planners are `shortest_path`, `traffic_aware`, and `matrix_routes`, and the default allocator is `road_greedy`. Explicitly select custom or plugin algorithms. Options can be supplied as inline JSON or files.
 
 ```shell
 python -B tools/compare_algorithms.py --planning traffic_aware \
@@ -37,7 +41,7 @@ python -B tools/compare_algorithms.py --planning traffic_aware \
   --output tmp/analysis/traffic-params.json
 ```
 
-[tools/fleet_limits.py](../tools/fleet_limits.py) 复用同一套指标，按车数分组测量通过率和完成 tick，用于寻找通过率开始下降的车数边界：
+[tools/fleet_limits.py](../tools/fleet_limits.py) uses the same metrics and groups completion rates and ticks by fleet size to locate where completion starts to decline.
 
 ```shell
 python -B tools/fleet_limits.py \
@@ -46,54 +50,54 @@ python -B tools/fleet_limits.py \
   --output tmp/analysis/fleet-limits.json
 ```
 
-两个工具都支持 `--tasks`、`--ticks`、`--reps`、`--workers`、`--device`、`--planning-options`、`--assignment-options`。`--trial` 是内部子进程入口，不作为用户参数使用。
+Both tools support `--tasks`, `--ticks`, `--reps`, `--workers`, `--device`, `--planning-options`, and `--assignment-options`. `--trial` is reserved for the child process entry point.
 
-每条 trial 结果保存实际计算后端 `backend`（`requested`、`effective`、`fallback_reason`），summary 的 `backends` 和 `fallback_runs` 汇总实际设备与 CPU 回退次数，避免把回退后的 CPU 数据当作 CUDA 数据。`timing_by_backend` 按实际设备分组给出中位耗时，`mixed_backends` 标记同一组内是否混用设备；子进程失败时若引擎已构造，错误行也携带当前后端快照。
+Each trial saves its actual `backend`, including `requested`, `effective`, and `fallback_reason`. The summary's `backends` and `fallback_runs` count devices and CPU fallbacks. `timing_by_backend` reports medians by effective device, and `mixed_backends` flags groups using more than one device. A child failure retains the backend snapshot if the engine was already constructed.
 
-`--reps` 的重复使用同一 seed 与配置；在相同有效后端下仿真结果逐 bit 相同，只提供计时重复样本，不增加独立试验；通过率仍按全部尝试的运行数计算。
+`--reps` repeats the same seed and configuration. On the same effective backend, results are bitwise identical and repeats add timing samples only. The completion rate uses all attempts as its denominator.
 
-基准与比较工具都在 setup 阶段预构建按地图共享的静态路口表，仿真耗时字段（`simulation_seconds` / `sim_seconds`）只含 tick 推进，一次性建表成本不计入规划器仿真耗时。
+Benchmark and comparison tools build the shared static junction tables during setup. The planner timing fields `simulation_seconds` and `sim_seconds` cover tick execution and exclude the one-time table construction.
 
-[tools/compare_planners.py](../tools/compare_planners.py) 只顺序运行 backend benchmark 的逐 trial 记录，保留初始化时间、仿真时间、子进程耗时和内存高水位，不做分组聚合。需要分组指标或并行 trial 时使用上面两个工具。
+[tools/compare_planners.py](../tools/compare_planners.py) runs backend benchmark trials sequentially. It retains initialization, simulation, subprocess wall time, and peak memory records. The other two tools support grouped metrics and parallel trials.
 
-拥挤率和利用率的定义：
+Metric definitions:
 
-- 通过率 = 完成运行数 / 全部试验数，子进程失败或超时的试验计入分母且按未完成处理；
-- 拥堵率 = 被判定堵住的道路方向-tick / 全部道路方向-tick；
-- 利用率 = 道路车辆-tick / 道路容量-tick；
-- 车队等待率 = 总 wait / 总（vehicles × tick）；
-- 车队移动率 = 总 distance / 总（vehicles × tick）。
+- Completion rate = completed runs / all trials, with subprocess errors and timeouts counted as incomplete.
+- Congestion rate = blocked directed-road ticks / all directed-road ticks.
+- Utilization = road vehicle-ticks / road capacity-ticks.
+- Fleet wait rate = total wait / sum of vehicles × ticks.
+- Fleet movement rate = total distance / sum of vehicles × ticks.
 
-失败试验保留在 `results` 和每组的 `errors` 计数中，任一试验失败时工具以非零退出码结束。比较工具的长任务单次超时为 `COMPARISON_TRIAL_TIMEOUT_SECONDS`，与默认基准的 `TRIAL_TIMEOUT_SECONDS` 分开配置。
+Failed trials remain in `results` and count toward each group's `errors`. Any such failure makes the tool exit nonzero. Comparison trials use `COMPARISON_TRIAL_TIMEOUT_SECONDS`, independently of the default `TRIAL_TIMEOUT_SECONDS`.
 
-`total_seconds` 包含 Engine 构造和 `Engine.run`；`sim_seconds` 只含 `Engine.run`。`total_seconds` 不包含插件发现和解释器启动，因此适合与 `sim_seconds` 做同一批比较。
+`total_seconds` includes engine construction and `Engine.run`. `sim_seconds` covers only `Engine.run`. Both exclude discovery and interpreter startup and can be compared within the same batch.
 
-## 浏览器绘制
+## Browser rendering
 
-启动服务和带 CDP 的 Chromium，打开服务页面后运行：
+Start the service and a CDP-enabled Chromium browser. Open the service page before running the benchmark.
 
 ```shell
 node tests/browser_benchmark.cjs 9222 8770
 ```
 
-[前端基准](../tests/browser_benchmark.cjs) 顺序创建默认、中等和最大场景，每种场景测量 10 次 `draw()` 和整体 `render()`，JSON 写到 stdout。记录场景、格点数、存取点数、创建耗时及全部样本。`render()` 已包含 `draw()`，两者不能相加。数据衡量 JavaScript 调用时间，不代表显示器帧率、网络吞吐量或 GPU 完成时间。运行会重置该服务的第一个世界，应使用独立测试服务。
+The [frontend benchmark](../tests/browser_benchmark.cjs) creates default, medium, and maximum scenarios in order. For each it measures 10 calls each to `draw()` and full `render()`, then writes JSON to stdout with scenario, cell and access-point counts, creation time, and samples. `render()` already includes `draw()`. The samples measure JavaScript call time. Display frame rate, network throughput, and GPU completion time require separate measurements. Use a dedicated test service because the benchmark resets its first world.
 
-## CUDA 验证环境
+## Verified CUDA environment
 
-已验证的一组环境：Python 3.10.22、PyTorch 2.11.0+cu128、PyTorch CUDA runtime 12.8、cuDNN 91900、NVIDIA GeForce RTX 4080 SUPER。CPU 路径不需要安装 PyTorch。CUDA 可在独立 Python 3.10 环境安装对应 wheel：
+One verified environment used Python 3.10.22, PyTorch 2.11.0+cu128, PyTorch CUDA runtime 12.8, cuDNN 91900, and an NVIDIA GeForce RTX 4080 SUPER. PyTorch is optional on the CPU path. Install the CUDA wheel in a dedicated Python 3.10 environment.
 
 ```shell
 python -m pip install -r requirements-cuda.txt
 python -c "import torch; print(torch.__version__, torch.version.cuda, torch.backends.cudnn.version(), torch.cuda.is_available())"
 ```
 
-可选依赖由 [CUDA requirements](../requirements-cuda.txt) 固定 PyTorch wheel 版本。安装后核对版本与 CUDA 可用性，并检查运行结果中的 `backend.effective`。CUDA 矩阵候选生成与路线评分同 CPU 结果一致的检查不能直接推出整体仿真更快；需要在相同配置、seed 和 task hash 下比较实际 wall time。
+The [CUDA requirements](../requirements-cuda.txt) pin the PyTorch wheel. Check its version, CUDA availability, and `backend.effective` after installation. Matching CPU and CUDA route generation and scores establishes consistency. Compare actual wall time under matching configuration, seed, and task hash to assess speed.
 
-## 已执行的 CPU 测量
+## Recorded CPU measurements
 
-以下测量使用上述 Python 3.10.22 环境，实际后端为 CPU。每个 seed 单独启动进程，ShortestPath 为规模对比的规划器。tick/s 仅统计引擎执行，峰值工作集包含初始化。测量不是跨机器的性能保证。
+These runs used Python 3.10.22 with an effective CPU backend. Each seed had its own process and used ShortestPath for comparisons across scales. Tick rate covers engine execution, and peak working set includes initialization. Results are specific to the measurement environment.
 
-| 规模 | 分配算法 | seed | 实际 tick | 完成任务 | tick/s | 峰值工作集 MiB |
+| Scale | Assignment | Seed | Actual ticks | Completed tasks | Ticks/s | Peak working set (MiB) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | default | fifo | 0 | 198 | 24 / 24 | 7695.87 | 24.83 |
 | default | road_greedy | 0 | 161 | 24 / 24 | 7493.18 | 25.01 |
@@ -109,14 +113,14 @@ python -c "import torch; print(torch.__version__, torch.version.cuda, torch.back
 | medium | road_greedy | 2 | 855 | 1000 / 1000 | 581.23 | 29.55 |
 | maximum | road_greedy | 0 | 1000 | 1249 / 10000 | 20.55 | 153.34 |
 
-最大场景以及 medium 的 seed 1 在 tick 预算内未完成全部任务，这些行衡量预算内持续推进成本，不表示全部任务完成耗时。默认场景若提前结束，实际 tick 即完成并全部回库的时刻。相同规模和 seed 的分配算法对比，原始结果中的 task hash 一致。
+The maximum scenario and medium seed 1 did not finish within the tick budget. Their rows measure continued advancement within the budget. When default-scale runs finish early, the recorded tick is when all tasks are complete and all vehicles are parked. Raw task hashes matched between assignment algorithms at the same scale and seed.
 
-前端使用 HeadlessChrome 157，禁用 GPU，默认显示选项和分页；各场景 10 个样本，下面为中位数，render 包含 draw。测量发生在初始化后的静止状态，未覆盖所有车辆同时移动、全路线显示或列表全部展开的更高负载。
+Browser measurements used HeadlessChrome 157 with GPU disabled, default display options, and default pagination. Each table entry is a median of 10 samples. Initial static state was measured, leaving simultaneous movement, all routes, and fully expanded lists for separate measurements.
 
-| 规模 | draw 中位数 ms | render 中位数 ms |
+| Scale | Median draw (ms) | Median render (ms) |
 | --- | ---: | ---: |
 | default | 0.70 | 2.35 |
 | medium | 2.45 | 9.10 |
 | maximum | 56.00 | 73.45 |
 
-最大地图仍逐帧绘制静态几何，以上数据不包含 HTTP 延迟和浏览器后续绘制提交，不能据此保证 10 次/秒的完整交互更新。是否增加静态地图缓存应由目标场景的端到端测量决定。
+The largest map still redraws static geometry every frame. These measurements exclude HTTP latency and downstream browser drawing, so they cannot establish 10 complete interactive updates per second. Evaluate static-map caching with end-to-end measurements on the target scenario.

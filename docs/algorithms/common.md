@@ -1,22 +1,24 @@
-# 算法公共协议与开发
+# Shared algorithm protocols and development
 
-[返回算法目录](README.md)。各内置算法的原理、参数和边界分别保存在对应算法文档中。
+[简体中文](../../docs_zh/algorithms/common.md)
 
-协议见 [contracts](../../framework/backend/contracts.py)，声明格式见 [AlgorithmSpec](../../algorithms/spec.py)，发现与自检见 [Registry](../../framework/registry.py)。
+[Algorithm index](README.md). The individual algorithm pages describe their implementations, parameters, and limitations.
 
-## 文件组织与发现
+See the [contracts](../../framework/backend/contracts.py), [AlgorithmSpec](../../algorithms/spec.py) for declarations, and [Registry](../../framework/registry.py) for discovery and self-checks.
 
-在 [algorithms](../../algorithms/) 下按分类新增算法插件。插件可以是单个 Python 文件，也可以是包含 `__init__.py` 的文件夹，入口导出 `ALGORITHMS` 列表。文件夹整体作为一个插件探测，内部实现文件和子目录以下划线开头，避免被单独探测；`ALGORITHMS` 中声明的 factory 类必须能从包模块导入，例如在 `__init__.py` 中从实现模块重导出。名为 `example.py` 的参考模板在扫描时被跳过，不导入、不执行自检、不加入可选列表；即使显式传入该模块名也会跳过。启动时只探测分类目录下与算法文件并列的 Python 文件和文件夹插件，不递归更深层；每个候选模块在 spawn 子进程中导入和试调用，同模块默认 10 秒预算。异常、无返回、非法计划、无进展和超时模块不会成为可选项，同一 category/id 冲突双方均被排除。
+## Organization and discovery
 
-当前执行分类为 assignment 和 planning。新增业务分类还需要定义对应内核调用点，不能仅靠目录名称自动获得执行语义。
+Add plugins under their category in [algorithms](../../algorithms/). A plugin can be a Python file or a directory containing `__init__.py`. The entry point exports an `ALGORITHMS` list. A package is probed as a single plugin. Prefix implementation files and subdirectories with underscores to prevent separate discovery. Factories named in `ALGORITHMS` must be importable from the package module, for example by re-exporting them from `__init__.py`. The reference template `example.py` is skipped even if explicitly named. It is excluded from imports, self-checks, and selection. Discovery scans files and packages immediately under each category. It imports and exercises each candidate in a spawn subprocess with a default 10-second budget per module. Exceptions, missing returns, illegal plans, lack of progress, and timeouts exclude a module. Plugins with a duplicate category and ID are both excluded.
 
-每个插件 factory 使用关键字 backend、options 构造。每个世界创建新的算法实例，禁止用模块级可变变量保存某个世界的状态。
+The kernel currently invokes assignment and planning categories. A new category needs its own kernel call site and execution semantics.
 
-## 参考模板
+Factories receive the keyword arguments `backend` and `options`. Each world creates its own algorithm instances. Keep world-specific state on the instance, outside module-level mutable variables.
 
-[任务分配模板](../../algorithms/assignment/example.py) 和 [寻路模板](../../algorithms/planning/example.py) 各自给出对应接口、参数声明和完整输入输出说明。使用时在同分类下复制为新模块，修改类名、算法 ID 和实现。新模块不要命名为 `example.py`。
+## Reference templates
 
-## 任务分配
+The [assignment template](../../algorithms/assignment/example.py) and [planning template](../../algorithms/planning/example.py) document their interfaces, parameter declarations, inputs, and outputs. Copy the appropriate template to a differently named module in the same category and update the class name, algorithm ID, and implementation.
+
+## Task assignment
 
 ```python
 from algorithms.spec import AlgorithmSpec
@@ -29,12 +31,12 @@ class MyAllocator(Algorithm):
         tasks = [t for t in world.tasks.values() if t.state == TaskState.PENDING]
         return AssignmentUpdates({v.id: t.id for v, t in zip(cars, tasks)})
 
-ALGORITHMS = [AlgorithmSpec('assignment', 'my_allocator', '我的分配', 'MyAllocator')]
+ALGORITHMS = [AlgorithmSpec('assignment', 'my_allocator', 'My allocator', 'MyAllocator')]
 ```
 
-返回 vehicle_id → task_id。内核要求车辆可接单、任务已发布、同车和同任务不重复。整批校验失败时不提交该批关联。第一版不支持抢占正在执行的任务。
+Return a mapping from vehicle ID to task ID. The kernel checks vehicle eligibility, task release, and uniqueness on both sides. Any validation failure prevents the whole batch from being committed. Assignment preemption is unsupported.
 
-## 更新移动计划
+## Updating movement plans
 
 ```python
 from algorithms.spec import AlgorithmSpec
@@ -53,35 +55,35 @@ class MyPlanner(Algorithm):
                     updates[car.id] = MovementPlan(path(car.cell, car.goal))
         return PlanUpdates(updates)
 
-ALGORITHMS = [AlgorithmSpec('planning', 'my_planner', '我的规划', 'MyPlanner')]
+ALGORITHMS = [AlgorithmSpec('planning', 'my_planner', 'My planner', 'MyPlanner')]
 ```
 
-返回新计划替换剩余计划；返回空计划清空；不返回某辆车则保留。计划是纯数据，小车只按队首执行。算法可通过快照读取等待时间、现有计划、占用、last_results 和车辆的 `movement_state` 来决定是否改计划；`movement_state` 是内核写入的结构化移动结果，比解析 reason 字符串稳定。
+A new plan replaces the remaining steps, an empty plan clears them, and an omitted vehicle keeps its current plan. A plan is data, and the vehicle executes the head of its queue. The snapshot exposes waiting time, existing plans, occupancy, `last_results`, and each vehicle's structured `movement_state`. Prefer that kernel-written state over parsing reason strings.
 
-`PlanUpdates` 还可带可选的 `claim_scores: dict[int, float]`：每辆车的完整仲裁分数。规划器从快照读取等待 tick、是否在路口格等状态，再加上本算法自己的特征权重，整体提交；内核直接比较这些分数，不再叠加等待/位置项。没有提交分数的车辆使用内核的通用回退分。分数必须是有限数值且车辆存在。
+`PlanUpdates` accepts optional `claim_scores: dict[int, float]`, with a complete arbitration score per vehicle. A planner can read wait ticks, junction position, and other state from the snapshot, apply its own feature weights, and submit the full score. The kernel compares submitted scores directly. Vehicles without a submitted score use the kernel's default wait and position formula. Scores must be finite and refer to existing vehicles.
 
-算法可以维护多车共享预约表和学习模型；这些属于算法实例。算法不能修改真实位置、占用和任务归属。后端计算使用 self.backend，保证 CPU / CUDA 选择不会改变插件接口。需要张量计算的算法在首次使用时调用 `self.backend.tensor_entry()` 领取 tensor runtime；框架只分发入口和设备，路由、回退与算法状态仍由算法负责。
+Algorithms can maintain shared vehicle reservations and learned models within their own instance. Actual positions, occupancy, and task associations remain under kernel control. Use `self.backend` for compute to keep the plugin interface independent of CPU or CUDA selection. When tensor computation is needed, `self.backend.tensor_entry()` supplies the runtime and device. The algorithm owns routing, fallback, and state.
 
-## 检查
+## Checks
 
-### 启动自检
+### Startup self-check
 
 ```shell
 python -B main.py algorithms
 python -B main.py self-test
 ```
 
-自检用 CPU 参考搭档运行 2 车 4 任务的小地图，最多 300 tick，检查调用、返回值、合法计划、状态一致性及完成。CUDA 能力由计算后端探测；CUDA 可用时，CPU/CUDA 轨迹一致性由测试覆盖，不可用时该测试退化为 CPU 对照。小地图通过不代表大地图性能或无死锁保证。
+The CPU self-check runs the plugin with a reference counterpart on a small map with two vehicles, four tasks, and up to 300 ticks. It checks calls, return values, plan legality, consistency, and completion. The backend detects CUDA support. Tests compare CPU and CUDA trajectories when CUDA is available and use a CPU control otherwise. This scenario has limited coverage of large-map performance and deadlock behavior.
 
-### 运行时隔离
+### Runtime isolation
 
-运行时由 [完整世界进程](../../framework/process_engine.py) 执行插件，默认连续 30 秒没有完成 tick 的进展时终止 worker。启动自检的 10 秒导入/场景检查与此期限独立；通过自检仍可能在正式场景超时。线程超时不能替代 worker 的终止与回收。
+Plugins run in the [world worker process](../../framework/process_engine.py), which is terminated after 30 seconds without a completed tick by default. The 10-second startup import and scenario budget is independent. Plugins can pass startup and still time out in a full scenario. Recovery requires terminating and reaping the worker process.
 
-## 可配置参数
+## Configurable parameters
 
-在 `AlgorithmSpec.parameters` 中声明 `ParameterSpec`，包括参数名、显示名称、类型、默认值、说明、数值范围和可选值。支持 `int`、`float`、`bool`、`str`；具体用法见两个分类模板。目录响应携带这些元数据，前端据此生成参数配置框，无参数算法会明确显示暂无可配置参数。
+Declare `ParameterSpec` entries in `AlgorithmSpec.parameters`, including the name, display label, type, default, description, numeric range, and allowed values as applicable. Supported types are `int`, `float`, `bool`, and `str`. Both reference templates illustrate declarations. The algorithm catalog exposes this metadata, and the frontend uses it to render controls or an empty state.
 
-创建配置使用 `assignment_options` 和 `planning_options` 分别传入两类算法的参数。未提供的字段填充默认值，未知参数名会被忽略；类型错误、非有限数值、越界值或不受支持的选项会使用该参数的默认值，其余有效参数保留。算法通过实例的 `self.options` 读取已校验参数；学习得到的内部状态保存在各自实例，不自动成为可配置参数。
+Pass algorithm settings in `assignment_options` and `planning_options` when creating a world. Missing keys use defaults and unknown names are ignored. Wrong types, non-finite numbers, out-of-range values, and unsupported choices fall back to the declared default for that key. Valid fields are retained. Algorithms read validated settings through `self.options`. Learned model state stays on each instance.
 
 ```json
 {
@@ -96,37 +98,35 @@ python -B main.py self-test
 }
 ```
 
-示例中参数的算法含义见 [MatrixRoutes](planning/matrix_routes.md)。
+See [MatrixRoutes](planning/matrix_routes.md) for these parameters.
 
-前端切换算法时分别保留编辑值，并显示默认值与当前场景的生效值。修改后点击“应用配置 / 重置”创建新场景；不会在运行中的计划中途静默切换参数。完整 JSON 配置与命令行的配置输入使用相同字段。批量运行会将生效参数保存在各任务结果中。
+The frontend keeps separate drafts when switching algorithms and displays both default and effective values. Apply the configuration or reset to create a new scenario with the edits. The full JSON editor and CLI configuration use the same fields. Batch results record each job's effective parameters.
 
-### 纯后端命令行调参
+### CLI parameter overrides
 
-`run` 和 `batch` 均支持重复传入 `--planning-param NAME=VALUE` 或 `--assignment-param NAME=VALUE`，通过同一参数元数据校验后注入算法实例。例如：
+Both `run` and `batch` accept repeatable `--planning-param NAME=VALUE` and `--assignment-param NAME=VALUE` arguments. The same parameter metadata validates these values before they enter the algorithm instance.
 
 ```shell
 python -B main.py run --planning matrix_routes --planning-param distance_weight=2.5 --planning-param occupancy_weight=12 --planning-param candidate_count=6
 python -B main.py batch --planning matrix_routes --planning-param occupancy_weight=6 --seeds 0 1 2 --workers 3
 ```
 
-`--config` 也可读取含 `assignment_options` 和 `planning_options` 的配置文件。命令行只覆盖显式指定的参数键，其余保留配置文件值；配置文件未指定的参数使用算法默认值。相同键多次传入时最后一次生效。数值和布尔值按 JSON 类型解析，普通文本作为字符串；最终以算法声明的类型和范围为准；无效值回退到声明的默认值。
+`--config` also reads files containing `assignment_options` and `planning_options`. Explicit CLI values override the corresponding keys, while unspecified keys retain the file value or the algorithm default. Repeated keys use the last value. Numbers and booleans parse as JSON types and plain text as strings. The declared type and range govern validation. Invalid values fall back to defaults.
 
-`algorithms` 命令输出所有可选算法及参数名、默认值和范围，可用于无界面脚本构建配置。每次运行的结果保存完整生效参数，可用于复现实验。
+The `algorithms` command exposes each selectable algorithm and its parameter names, defaults, and ranges for headless scripts. Each run records the complete effective parameters for reproducibility.
 
-### 参数回退与实际使用值
+### Fallback and effective values
 
-用户参数错误不终止仿真。未知名称忽略，已知参数的错误类型、非有限值、越界值和非法选项分别回退到对应默认值。不会猜测拼写或把错误的字符串强制转换成数字。
+Unknown parameter names are ignored. Known parameters with an invalid type, non-finite value, out-of-range value, or unsupported option fall back to their defaults. Input handling leaves misspelled names unmatched and keeps numeric strings as strings.
 
-CLI 输出的 `parameters` 按类别包含 `algorithm`、完整的 `effective` 值和 `adjustments`。调整记录包含参数名、原输入的文本表示、原因，以及 `ignored`、`default` 或 `defaults` 动作；回退记录还包含实际默认值。相同信息写入运行目录中的参数报告、批量汇总和各任务结果。API 创建响应返回同一结构，前端更新输入框为生效值并显示参数处理记录。
+CLI output groups `parameters` by category with the `algorithm`, complete `effective` values, and `adjustments`. Each adjustment includes the parameter name, a textual representation of the input, a reason, and an `ignored`, `default`, or `defaults` action. Fallback records include the actual default. The run-directory report, batch summary, job results, and API creation response use the same structure. The frontend shows adjustments and updates its controls to the effective values.
 
-参数声明本身仍需有效：开发者写错类型定义或默认值会使插件自检失败，不作为用户输入容错处理。
+Invalid developer declarations, such as a bad type or default, fail plugin self-checks. An invalid parameter container at the lower-level normalization interface produces a `defaults` action with the full default object as `effective`. The `default` action applies to one field. HTTP and CLI validate that parameter containers are objects before normalization.
 
-参数整体类型错误时，底层归一化接口使用 `defaults` 动作，`effective` 为完整默认参数对象；`default` 仍表示单字段回退。HTTP/CLI 配置对象会先拒绝非对象参数容器。
+## Plan limits and progress
 
-## 计划边界与推进责任
+The [resource setting](../../config/resources.py) `MAX_PLAN_STEPS` limits each submitted vehicle plan to 50,000 steps by default. The kernel validates state, length, canonical Cell identity, and adjacent moves before committing a whole batch.
 
-每辆车一次提交的计划长度由 [资源配置](../../config/resources.py) 的 `MAX_PLAN_STEPS` 限制，默认 50000 步。内核检查状态、长度、canonical Cell 和相邻移动是否合法，并对整批提案先校验后提交。
+Partial routes, waits on the same cell, and legal repeated cells are allowed. The algorithm is responsible for progressing toward the goal. A vehicle can circle indefinitely with successful movement and regular tick heartbeats. `stalled_ticks` measures the lack of movement, and the worker timeout measures the lack of completed ticks. Run and batch enforce a tick budget, while HTTP clients decide how many steps to request.
 
-允许部分路线、同格点等待及合法的重复格点，不要求每次提交的末项已经到达目标。算法负责推进任务；内核的合法性检查不保证任意插件最终完成任务。持续绕圈可以保持有移动、tick 心跳正常，但任务不完成。`stalled_ticks` 衡量无移动，进程超时衡量没有完成 tick，均不等同于任务进展；run/batch 的 tick 预算限制本次执行，HTTP 由客户端决定继续推进多少次。
-
-公共 `path` 的 \(g\) 只累计进入的格点数，惩罚只进入启发估计 \(h\)。它只接受有限非负惩罚值，并对 `penalties_scale`、`heuristic_scale` 和可选 `distance` 回调的返回值做有限非负校验，错误值在搜索前或使用前拒绝。`distance` 须返回非负步数，目标从查询格点不可达时返回 `+inf`；不可达终点显式报错。可选的 `heuristic_penalties` 与 `penalties` 分开累加，同样只进 \(h\)，当前内置规划器不使用，留给插件或消融实验。惩罚非零时返回启发偏置下的可行路线，不保证步数最短，也不保证惩罚加权最优；`distance` 必须可采纳（不得高估剩余步数），否则同样不保证最短。
+The shared `path` function counts entered cells in \(g\) and adds penalties only to heuristic \(h\). Penalties, `penalties_scale`, `heuristic_scale`, and values from the optional `distance` callback are checked for finite nonnegative values before search or use, with `+inf` from `distance` indicating an unreachable target. Unreachable targets raise an error. Optional `heuristic_penalties` are added separately to \(h\) for plugins or ablations. Built-in planners leave them unused. Nonzero penalties yield a feasible route under a biased heuristic, without guarantees of minimum steps or minimum penalty-weighted cost. The `distance` estimate must be admissible for shortest-path guarantees.
