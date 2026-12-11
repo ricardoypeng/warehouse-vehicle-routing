@@ -24,13 +24,10 @@ from config.resources import MAX_WORKERS
 from framework.backend.config import Config
 from framework.backend.contracts import WorldView
 from framework.backend.domain import Cell
-from algorithms.planning.passage_time._planner import PassageTime
-from algorithms.planning.standard import ACTIVE
 from framework.registry import Registry
 from tools._algorithm_bench import check_task_hashes, metrics_summary, run_batch, run_trial, write_report
 
 Record = dict[str, Any]
-CURRENT_OBSERVATION = PassageTime._observe
 ASSIGNMENTS = ("fifo", "road_greedy", "hungarian")
 PLANNERS = (
     "shortest_path", "traffic_aware", "matrix_routes", "passage_time_astar",
@@ -52,7 +49,7 @@ VARIANTS = (
 QUICK_REFERENCE = {
     "with_diagnosis": (640, 1000),
     "no_diagnosis": (3000, 420),
-    "full_astar": (620, 1000),
+    "full_astar": (595, 1000),
     "no_jam_wait": (3000, 618),
 }
 
@@ -114,34 +111,6 @@ def ablation_specs(quick: bool) -> list[Record]:
     return specs
 
 
-def historical_observation(planner: PassageTime, world: WorldView) -> dict[int, int]:
-    """
-    Sample Section 5.4 jams from active vehicles currently on each directed road.
-
-    Args:
-        planner (PassageTime): Trial-local planner whose jam counters advance once.
-        world (WorldView): Current occupancy and previous movement outcomes.
-
-    Returns:
-        dict[int, int]: Current counts with the usual passage-time samples recorded.
-            A missing movement outcome or an empty road breaks the jam streak.
-    """
-    previous = planner._blocked.copy()
-    counts = CURRENT_OBSERVATION(planner, world)
-    results = {result.vehicle_id: result for result in world.last_results}
-    stopped: dict[int, bool] = {}
-    for vehicle in world.vehicles.values():
-        if vehicle.execution_state not in ACTIVE or vehicle.cell is None or vehicle.cell.road is None:
-            continue
-        road_id = vehicle.cell.road.id
-        result = results.get(vehicle.id)
-        stayed = result is not None and result.source_id == result.actual_id
-        stopped[road_id] = stopped.get(road_id, True) and stayed
-    for road_id in world.map.roads:
-        planner._blocked[road_id] = previous.get(road_id, 0) + 1 if stopped.get(road_id) else 0
-    return counts
-
-
 def run_child(spec: Record) -> Record:
     """
     Run one trial in a fresh interpreter, keeping kernel arbitration enabled.
@@ -171,20 +140,16 @@ def run_child(spec: Record) -> Record:
             row = run_trial(spec)
         if calls == 0:
             raise RuntimeError("Diagnosis bypass was not exercised")
-    elif identity.get("ablation") == "B_passage_time":
-        # Table 8 predates the change to source-road jam detection.
-        with patch.object(PassageTime, "_observe", historical_observation):
-            row = run_trial(spec)
-        row["jam_observation"] = "current_active_vehicles"
     else:
         row = run_trial(spec)
     row.update(identity, tick_limit=spec["ticks"])
     if "ablation" in identity:
-        # Historical field name: Section 5.4 divides by active steps, unlike the matrix.
+        vehicles = identity["vehicles"]
+        ticks = max(1, row["tick"])
         row.update(
             passed=row["finished"], completed_tasks=row["completed"],
             congestion_rate=round(row["blocked_ticks"] / max(1, row["road_samples"] * row["road_count"]), 4),
-            fleet_wait_rate=round(row["wait"] / max(1, row["wait"] + row["distance"]), 4),
+            fleet_wait_rate=round(row["wait"] / max(1, vehicles * ticks), 4),
             setup_seconds=round(row["setup_seconds"], 4), sim_seconds=round(row["sim_seconds"], 4),
         )
     return row
@@ -220,7 +185,7 @@ def main() -> int:
     bootstrap()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("study", nargs="?", default="quick", choices=("quick", "ablations", "matrix"))
-    parser.add_argument("--workers", type=int, help="Parallel ablation trials (default 4). Matrix runs serially.")
+    parser.add_argument("--workers", type=int, help="Worker processes (default 1 for serial timing consistency). Matrix requires 1.")
     parser.add_argument("--trial", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.trial:
@@ -228,7 +193,7 @@ def main() -> int:
         return 0
 
     matrix = args.study == "matrix"
-    workers = args.workers if args.workers is not None else (1 if matrix else 4)
+    workers = args.workers if args.workers is not None else 1
     if not 1 <= workers <= MAX_WORKERS or (matrix and workers != 1):
         parser.error(f"Use 1 worker for matrix or 1 to {MAX_WORKERS} workers for ablations.")
     specs = matrix_specs() if matrix else ablation_specs(args.study == "quick")

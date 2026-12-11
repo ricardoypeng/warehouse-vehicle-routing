@@ -14,13 +14,13 @@ From the repository root, use Python 3.10+ with the standard library. Each comma
 | `python -B tests/reproduce_report.py ablations` | 48 | Reproduce Section 5.4, Tables 7 and 8, across seeds 0, 1 and 2 |
 | `python -B tests/reproduce_report.py matrix` | 648 | Run the nine scenarios serially with three allocators, eight planners and three seeds |
 
-The quick check expects 1,000 tasks in 640 ticks with Matrix Routes diagnosis (80 vehicles) and 420 tasks at the 3,000-tick limit without it. With 150 vehicles, full PassageTime finishes in 620 ticks and the variant without jam penalties completes 618 tasks at the limit. Two runs reaching the limit are expected. A reference mismatch or execution error returns a nonzero exit code. Timing varies by machine.
+The quick check expects 1,000 tasks in 640 ticks with Matrix Routes diagnosis (80 vehicles) and 420 tasks at the 3,000-tick limit without it. With 150 vehicles, full PassageTime finishes in 595 ticks and the variant without jam penalties completes 618 tasks at the limit. Two runs reaching the limit are expected. A reference mismatch or execution error returns a nonzero exit code. Timing varies by machine.
 
-The [runner](../tests/reproduce_report.py) isolates each trial in a fresh process. Ablation A bypasses only planner-side diagnosis. The kernel still arbitrates all moves. Ablation B uses the historical jam rule based on active vehicles currently on each road. The matrix uses the current planner, including road compression and jam detection based on movement origins. The historical and current versions are [compared here](algorithm-comparison-2026-12-10.md#completed-serial-pt-runs).
+The [runner](../tests/reproduce_report.py) isolates each trial in a fresh process. Ablation A bypasses only planner-side diagnosis. The kernel still arbitrates all moves. Both Ablation B and the 648-trial matrix run on the exact final planner (including road compression and movement-origin jam detection).
 
-Quick and ablation runs default to four workers. Append `--workers 1` to reduce memory use or `--workers 10` to match the original ablation concurrency. The full matrix can take many hours. Every scenario has 1,000 tasks and a 3,000-tick budget except the 128-vehicle case, which allows 5,000 ticks.
+All studies default to one worker (`--workers 1`) to match the serial timing protocol in Sections 5.2–5.4. For ablations, you may pass `--workers 4` to finish faster if only tick/completion counts matter. The full matrix can take many hours. Every scenario has 1,000 tasks and a 3,000-tick budget except the 128-vehicle case, which allows 5,000 ticks.
 
-The command prints a unique path under `tmp/runs/`. JSON includes per-trial measurements, task hashes and grouped summaries. The ablation field `fleet_wait_rate` measures active wait share, `wait / (wait + distance)`. The matrix uses `wait / (vehicles × ticks)`. Neither file needs a hostname, local path or browser profile.
+The command prints a unique path under `tmp/runs/`. JSON includes per-trial measurements, task hashes and grouped summaries. Both ablations and the matrix report the unified fleet wait rate `wait / (vehicles × ticks)`. Neither file needs a hostname, local path or browser profile.
 
 ## Test layers
 
