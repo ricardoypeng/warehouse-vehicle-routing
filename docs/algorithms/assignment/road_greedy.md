@@ -1,140 +1,140 @@
-# RoadGreedy：取货点分组与有界候选归并
+# RoadGreedy pickup grouping and bounded candidate merging
 
-类别：assignment。选择 ID：`road_greedy`。
+[简体中文](../../../docs_zh/algorithms/assignment/road_greedy.md)
 
-[返回算法目录](../README.md) · [公共协议与参数规则](../common.md)
+Category `assignment`, selection ID `road_greedy`.
 
-实现见 [RoadGreedy](../../../algorithms/assignment/standard.py)，结果对照与最大规模测试见 [Greedy 回归](../../../tests/test_assignment_busy.py)。候选筛选和堆维护属于分配算法，框架内核独立校验并提交提案。
+[Algorithm index](../README.md) · [Shared protocols and parameters](../common.md)
 
-## 分配规则
+See the [RoadGreedy implementation](../../../algorithms/assignment/standard.py) and [greedy regression tests](../../../tests/test_assignment_busy.py) for reference comparisons and maximum-scale cases. The allocator filters candidates and manages the heaps. The kernel independently validates and commits proposals.
 
-只考虑可接单车辆和 pending 任务，按以下排序键逐个选择：
+## Assignment rules
+
+Consider only eligible vehicles and pending tasks. Select pairs in this order.
 
 ```text
-有向取货距离 → 车辆 ID → 任务发布时间 → 任务 ID
+Directed pickup distance → vehicle ID → task release tick → task ID
 ```
 
-在场车辆从当前位置计算距离，停车车辆从所属停车区出口计算；不可达的组合不进入候选。距离只衡量到 pickup 的道路步数。该算法是 Greedy matching，不保证全局总距离最小。
+On-map vehicles use their current cells and parked vehicles use their depot exits. Unreachable pairs are omitted. Distance counts steps to pickup. Greedy matching provides no guarantee of minimum global distance.
 
-## 分组字典与共享候选
+## Group dictionaries and shared candidates
 
-`groups` 是以取货点 ID 为 key 的 Python dict，value 是该点的任务列表，每组按 `(release_tick, task_id)` 排序：
+`groups` is a Python dictionary keyed by pickup cell ID. Each value is the list of tasks at that pickup, sorted by `(release_tick, task_id)`.
 
 ```text
 groups[A] = [T1, T2]
 groups[B] = [T3]
 ```
 
-取货点对应字典键和任务组；hash table 的 slot/bucket 是底层存储概念，不等同于取货点。分组让同一起点到同一取货点的距离只查询一次。
+Pickup points correspond to dictionary keys and task groups. Hash-table slots or buckets describe internal storage. Grouping lets each start-to-pickup distance be queried once.
 
-`starts` 按可用车辆的起点格点 ID 分组。共享停车出口的车辆具有相同的任务距离排序，因此共用一个候选列表，不为每辆车复制全部取货点候选。
+`starts` groups eligible vehicles by start cell ID. Vehicles sharing a depot exit have the same task ranking and share a candidate list.
 
-令 V 为可接单车辆数、P 为 pending 任务数、S 为不同车辆起点数，设置 K = min(V, P)。每个起点只保留按 `(distance, release_tick, task_id)` 排序最优的 K 个可达任务。
+Let V be eligible vehicles, P pending tasks, and S distinct vehicle starts. Set K = min(V, P). Each start retains only its K best reachable tasks by `(distance, release_tick, task_id)`.
 
-## 为什么只保留 V 个任务仍然精确
+## Why keeping V tasks is sufficient
 
-固定一辆车，其完整候选按 `(distance, release_tick, task_id)` 排序。轮到它接单前，其他车辆最多完成 V−1 次分配，最多消耗 V−1 个不同任务。
+For a fixed vehicle, rank its complete list by `(distance, release_tick, task_id)`. Before its assignment, other vehicles can consume at most V−1 different tasks.
 
-因此：
+- When it can reach at least V tasks, at least one of its top V remains unassigned. Tasks ranked lower wait behind that candidate.
+- When it can reach fewer than V tasks, retain all reachable tasks.
+- Vehicles with the same start can share a ranking. The global comparison still uses each vehicle's own ID.
 
-- 若它至少能到达 V 个任务，最优 V 个中必然至少剩一个未分配任务。排在 V 名以后的任务不会先于这个剩余候选被选中。
-- 若可达任务不足 V 个，保留全部可达任务即可。
-- 同一起点的车辆具有相同的候选排序，可以共享列表；全局比较时仍分别加入各自的车辆 ID。
+The bound preserves the full greedy ordering. Reducing it below the derived limit can change the result.
 
-所以按可用车辆数确定的保留数量不会改变完整配对排序的结果。它不是可随意调小的近似截断参数。
+## Filtering with a temporary max-heap per start
 
-## 筛选阶段：每个起点一个临时最大堆
-
-`pools[start_id]` 在筛选时用最大堆保留最优 K 个任务。Python heapq 提供最小堆，因此代码保存取负的键：
+`pools[start_id]` holds the best K tasks during filtering. Python's `heapq` is a min-heap, so the code negates the keys.
 
 ```python
 (-distance, -release_tick, -task_id)
 ```
 
-这样堆顶对应当前保留集合中最差的原始候选：
+The root is the worst original candidate currently retained.
 
-1. 未满 K 个时加入新任务。
-2. 已满且新任务更优时，替换堆顶。
-3. 已满且新任务不更优时，停止扫描这个取货点的后续任务。
+1. If the heap holds fewer than K entries, add the task.
+2. If full and the task ranks higher, replace the root.
+3. If full and the task ranks no higher, stop scanning that pickup group.
 
-第三步成立，是因为同一个取货点组的距离相同，任务已经按发布时间和 ID 排序；后面的任务不可能更优。
+Tasks within a pickup group have the same distance and are already sorted by release tick and ID, so later tasks cannot improve the heap.
 
-筛选完成后，把每个 pool 按取负键逆序排序，得到原始键从优到劣的列表。列表本身保留取负的值，避免复制所有候选元组；插入全局堆时恢复原值。
+Sort each pool by descending negated key to get best-to-worst original order. The list retains negated values to avoid copying tuples. Keys are restored when inserting into the global heap.
 
-## 分配阶段：一个全局最小堆
+## Assignment with a global min-heap
 
-`queues[vehicle_id]` 指向该车辆起点的共享候选列表；全局 `candidates` 堆每辆车最多保留一个当前候选：
+`queues[vehicle_id]` references the shared candidate list for that vehicle's start. The global `candidates` heap keeps at most one candidate per vehicle.
 
 ```python
 (distance, vehicle_id, release_tick, task_id, index)
 ```
 
-前四项执行分配排序；`index` 是该车辆在共享列表中的位置。不同车辆共享列表内容，但独立推进自己的 index。
+The first four fields order assignments. `index` is the vehicle's position in the shared list and advances independently for each vehicle.
 
-每次弹出：
+On each pop:
 
-- 任务尚未使用：记录 `result[vehicle_id] = task_id`，把任务加入 `used`。这辆车不再入堆。
-- 任务已被其他车辆选走：向后跳过 `used` 中的任务，把下一个可用候选重新入堆；列表耗尽则不再入堆。
+- For an unused task, record `result[vehicle_id] = task_id`, add the task to `used`, and retire that vehicle from the heap.
+- For a used task, advance past all tasks in `used` and reinsert the next free candidate, if one exists.
 
-更新候选后必须重新入堆比较，不能直接分配，因为其他车辆可能有更优候选。全局堆中每辆车始终最多一个候选，因此不需要保留大量同车候选并在接单后逐个清除。
+Reinsertion compares the new candidate with other vehicles' candidates before assignment. Keeping one entry per vehicle avoids retaining and later clearing stale entries for an assigned vehicle.
 
-例如两辆车都把 A 组 `[T1, T2]` 排在 B 组 `[T3]` 前面，K=2：
+For two vehicles that rank group A `[T1, T2]` ahead of group B `[T3]`, K=2.
 
 ```text
-V0 候选列表：[T1, T2]，距离均为 1
-V1 候选列表：[T1, T2]，距离均为 3
+V0 candidates: [T1, T2], both at distance 1
+V1 candidates: [T1, T2], both at distance 3
 
-初始全局堆：V0—T1、V1—T1
-弹出 V0—T1：分配，used={T1}，V0 不再入堆
-弹出 V1—T1：T1 已使用，推进到 T2，把 V1—T2 重新入堆
-弹出 V1—T2：分配，结束
-T3 继续等待
+Initial heap: V0–T1, V1–T1
+Pop V0–T1: assign it, used={T1}, retire V0
+Pop V1–T1: T1 is used, advance and reinsert V1–T2
+Pop V1–T2: assign it and finish
+T3 stays pending
 ```
 
-这里略去 T3 仍然精确，因为两辆车总共最多使用两个任务。
+Omitting T3 preserves the result because the two vehicles can consume at most two tasks.
 
-## 什么时候维护，保留多少个堆
+## Heap count and lifetime
 
-内核每 tick 调用一次 `assign()`；没有可接单车辆时立即返回，不扫描任务或计算距离表。需要分配时：
+The kernel calls `assign()` once per tick. With no eligible vehicles, it returns before scanning tasks or computing distances. Otherwise:
 
-1. 建立本次任务分组与车辆起点分组。
-2. 筛选阶段维护 S 个容量不超过 K 的临时最大堆。
-3. 最大堆排序后成为共享列表，再建立一个最多 V 项的全局最小堆。
-4. 分配完成后释放这些分组、列表和堆，下 tick 根据新快照重新建立。
+1. Build the task groups and start groups for this call.
+2. Filter candidates in S temporary max-heaps, each with at most K entries.
+3. Sort the heaps into shared lists and build a global min-heap of at most V entries.
+4. Release the groups, lists, and heaps after assignment and rebuild them from the next snapshot.
 
-| 状态 | 含义 | 生命周期 |
+| State | Meaning | Lifetime |
 | --- | --- | --- |
-| `groups` | 各取货点的有序任务列表 | 本次调用 |
-| `starts` | 各起点的可用车辆列表 | 本次调用 |
-| `pools` | 各起点筛选堆，随后原地排序成共享列表 | 本次调用 |
-| `queues` | 车辆 ID 到共享列表的引用，不复制列表 | 本次调用 |
-| `candidates` | 每辆车最多一个当前候选的全局堆 | 本次调用 |
-| `used`、`result` | 已使用任务及最终分配 | 本次调用 |
-| `self.cache` | 有向 BFS 距离表，预算来自资源配置 | 跨 tick，地图改变时释放旧缓存 |
+| `groups` | Sorted task lists by pickup point | One call |
+| `starts` | Eligible vehicle lists by start | One call |
+| `pools` | Per-start filtering heaps, sorted in place into shared lists | One call |
+| `queues` | Vehicle ID to shared list references | One call |
+| `candidates` | Global heap with at most one current candidate per vehicle | One call |
+| `used`, `result` | Assigned tasks and final proposals | One call |
+| `self.cache` | Directed BFS distances with a resource-configured budget | Across ticks, cleared on map change |
 
-不同世界有独立算法实例，不共享这些可变运行状态。
+Each world has an independent algorithm instance and mutable state.
 
-## 候选规模与复杂度
+## Candidate count and complexity
 
-令 G 为不同取货点数，K=min(V,P)：
+Let G be distinct pickup points and K = min(V, P).
 
-- 完整配对最多保留 VP 项，旧的车辆/取货点堆最多保留 VG 项。
-- 当前保留的任务候选最多 SK 项，全局堆最多 V 项。S 不超过 V，因此上界为 V×min(V,P)+V，与取货点数 G 不直接相乘。
-- 512 辆车共用一个停车出口时，最多保留 512 个任务候选和 512 个归并堆项；即使覆盖最大地图的全部 8640 个取货点，也不建立约 442 万个配对元组。
-- 512 辆车分散在 512 个不同起点时，最多保留 262144 个任务候选和 512 个归并堆项。Python 对象仍有内存开销，该数量边界不等于字节预算。
+- A full pairing can hold VP entries. The older vehicle-by-pickup heap could hold VG.
+- The current algorithm retains at most SK task candidates and V global heap entries. Since S ≤ V, the bound is V×min(V,P)+V, independent of G.
+- With 512 vehicles sharing one depot exit, it holds at most 512 task candidates and 512 merge entries. Covering all 8,640 pickups on the largest map still avoids approximately 4.42 million pair tuples.
+- With 512 distinct starts, it holds at most 262,144 task candidates and 512 merge entries. The byte cost also depends on Python object overhead.
 
-不含图搜索时，建组与组内排序最坏 O(P log P)；筛选最坏检查 SP 个任务候选，最大堆更新为 O(log(K+1))，筛选完成后的列表排序为 O(SK log(K+1))。每辆车在列表中最多推进 K 项，归并最坏 O(VK log(V+1))。实际可以在取货点组内提前结束扫描。
+Excluding graph search, grouping and sorting take O(P log P) in the worst case. Filtering examines up to SP task candidates with O(log(K+1)) heap updates. Sorting the resulting lists takes O(SK log(K+1)). Each vehicle can advance through up to K entries, giving O(VK log(V+1)) worst-case merge time. The pickup-group stopping rule can reduce actual scans.
 
-这是用有限的筛选计算换取明确的候选空间上界，不保证所有小场景都比旧实现更快。任务分组、候选列表和距离缓存的内存应分别衡量。
+The algorithm trades filtering work for a candidate-space bound. Small scenarios can still be faster under the older implementation. Measure task groups, candidate lists, and distance caches independently.
 
-## 距离搜索与缓存上限
+## Distance search and cache limits
 
-S <= G 时，从每个不同车辆起点做正向 BFS；否则从每个取货点做反向 BFS。共享停车出口时只需一个起点表。两种方向计算相同的有向最短距离，不改变分配排序。
+For S ≤ G, run forward BFS from each distinct vehicle start. Otherwise run backward BFS from each pickup. A shared depot exit needs one start table. Both directions produce the same directed shortest distances and assignment order.
 
-框架按地图复用正向和反向邻接表，只包含可通行格点。距离表使用紧凑整数数组，算法实例按 LRU 保留，数组数据预算由 [资源配置](../../../config/resources.py) 的 `DISTANCE_CACHE_MIB` 指定，默认 128 MiB。单表超过预算时仅供本次查询使用，不保留。该预算不包含拓扑、任务分组和候选列表。
+The framework shares forward and backward adjacency per map, covering traversable cells. Distance tables use compact integer arrays, retained per instance by LRU. The [resource setting](../../../config/resources.py) `DISTANCE_CACHE_MIB` defaults to 128 MiB for array data. An oversized table is used once and then discarded. Topology, task groups, and candidate lists are outside this budget.
 
-若地图有 N 个可通行格点、E 条有向边，每次未命中的 BFS 为 O(N+E)，每张距离数组占 N 个整数。一次冷缓存分配最多搜索 min(S,G) 个端点；缓存不足时仍可能重算。
+With N traversable cells and E directed edges, a cache miss costs O(N+E), and each array holds N integers. A cold assignment searches at most min(S,G) endpoints. Limited cache space can force later recomputation.
 
-## 参数与边界
+## Parameters and scope
 
-当前没有额外算法参数。候选保留数量由 V 推导；内存预算和车辆数量范围在 [配置目录](../../../config/README.md) 修改。放货点、未来道路占用和出库排队时间不进入当前排序键。算法只提交分配提案，由内核再次校验。
+There are no additional algorithm parameters. The candidate limit is derived from V. See the [configuration directory](../../../config/README.md) for memory budgets and vehicle limits. Drop-off locations, future occupancy, and dispatch queue time are outside the sort key. The kernel validates the resulting assignment proposal.

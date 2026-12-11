@@ -1,31 +1,33 @@
-# 匈牙利算法 Hungarian
+# Hungarian assignment
 
-类别为 assignment，选择 ID 为 `hungarian`。无额外参数。
+[简体中文](../../../docs_zh/algorithms/assignment/hungarian.md)
 
-[返回算法目录](../README.md) · [公共协议](../common.md) · [算法实现](../../../algorithms/assignment/hungarian.py) · [回归测试](../../../tests/test_assignment_hungarian.py)
+Category `assignment`, selection ID `hungarian`. There are no extra parameters.
 
-## 匹配目标
+[Algorithm index](../README.md) · [Shared protocols](../common.md) · [Implementation](../../../algorithms/assignment/hungarian.py) · [Regression tests](../../../tests/test_assignment_hungarian.py)
 
-每个 tick 对当前可接单车辆和 pending 任务做一对一匹配。车辆在场时从当前位置出发，停车时从停车区出口出发。成本为沿有向道路到取货点的最少步数。
+## Matching objective
 
-1. 优先派出尽可能多的可达任务。
-2. 在配对数相同的方案中，最小化本次所有配对的取货步数之和。
+Each tick, the algorithm matches eligible vehicles to pending tasks one to one. An on-map vehicle starts at its current cell and a parked vehicle starts at its depot exit. The cost is the minimum number of directed steps to pickup.
 
-成本矩阵以车和任务中数量较少的一方为行。匈牙利算法为每行选一个互不重复的列。不可达组合占用比任意可达方案总成本都大的代价，求解后丢弃这些组合。车辆按 ID 排序，任务按发布时间和 ID 排序，以便对相同输入得到稳定结果。最优目标覆盖本次快照中的取货距离，未计入放货距离、未来拥堵或后续任务。
+1. Assign as many reachable tasks as possible.
+2. Among matchings of that size, minimize the total pickup steps.
 
-例如，两辆车到两个取货点的成本为 `[[1, 2], [2, 100]]`。Greedy 先取距离 1，最后合计 101。匈牙利算法交叉配对，合计 4。
+The smaller side of the cost matrix forms the rows. Hungarian assignment selects a distinct column for each row. Unreachable pairs receive a cost greater than the total of any feasible assignment and are discarded after solving. Vehicles are sorted by ID and tasks by release tick and ID to produce stable results for identical inputs. The objective covers pickup distance in the current snapshot. Drop-off distance, future congestion, and subsequent tasks are outside the objective.
 
-## 计算量
+For pickup costs `[[1, 2], [2, 100]]`, greedy matching takes the distance of 1 first and totals 101. Hungarian assignment cross-matches for a total of 4.
 
-有向 BFS 复用框架的有界距离缓存，从不同起点和不同取货点中数量较少的一侧正向或反向搜索。设原始矩阵有 R 行、C 列，R ≤ C。同一格点的行共用成本数据，设不同的行格点数为 S。所有行共用同一格点时，直接挑选最便宜的 R 列。
+## Computational cost
 
-对其余矩形矩阵，每种成本行选取最便宜的 R 列，只把这些候选的并集交给匈牙利求解器。其他行最多占用 R−1 列，因此当某行选了自己前 R 列之外的配对时，总有一个未被占用且成本不更高的候选可以替换。这保留最大可达配对数和最小总取货距离。候选并列时沿用原列顺序。
+Directed BFS reuses the framework's bounded distance cache and searches forward or backward from whichever side has fewer distinct cells. Let the original matrix have R rows and C columns, with R ≤ C. Rows at the same cell share costs. Let S be the number of distinct row cells. If every row shares one cell, the algorithm takes the R cheapest columns directly.
 
-当车辆数不多于任务数时，先按取货点把 pending 任务分组，并把每组任务数作为容量，从车辆起点和取货点中格点较少的一侧计算分组距离（取货点少时只做反向表）。所有车辆共用同一停车出口或起点格点时成本行完全相同，按取货点距离升序依次取整组任务直到覆盖全部车辆即为最优，直接返回，不进入匈牙利或容量求解。否则，同一取货点的任务对成本等价：如果每辆车选最近可达取货点后没有超出任何容量，它就是容量约束下的最优解，直接返回。出现容量冲突时，若不同起点数量较少，按起点聚合车辆数作为供给，用最小费用流在取货点容量上求解，避免为每辆车展开一行；起点种类多时则在取货点容量模型上做逐车行的列生成：每个取货点先给若干槽位，用匈牙利对偶价格在仍有容量且能降低代价时补槽，直到没有改进槽位，所得即容量约束下的最优分配，不再展开任务级矩阵。车辆无法到达的取货点直接不分配，分组路径返回最大可达配对数的部分匹配；只有任务数少于车辆数（任务作为行）才使用任务级矩阵。
+For other rectangular matrices, retain each distinct cost row's R cheapest columns and pass their union to the Hungarian solver. At most R−1 columns are occupied by other rows. Any selection outside the first R therefore has an unused alternative of no greater cost. This preserves maximum reachable cardinality and minimum total pickup distance. Tied candidates keep the original column order.
 
-任务级矩阵路径中，求解列数最多为 min(C, S×R)，匈牙利阶段最坏时间为 O(R² × min(C, S×R))，预先计算的成本行最多占 O(S×C) 空间；比如 40 辆车、6 个分散取货任务（任务数少于车辆数）时，最多保留 36 列候选。而在车辆数不多于任务数的分组路径下（例如 512 辆车分布在两个出口、10,000 个待派任务），会直接按起点聚合供给在取货点容量上求解，不会展开任务级矩阵。
+When vehicles number at most as many as tasks, pending tasks are grouped by pickup cell and each group's size becomes its capacity. Distances are computed from the side with fewer distinct cells, using only reverse tables when there are fewer pickup cells. If vehicles share the same depot exit or start cell, the rows are identical. Taking tasks in ascending order of pickup-cell distance until every vehicle is covered gives the optimum directly and skips both solvers. Otherwise, tasks at the same pickup cell have interchangeable costs. If assigning each vehicle to its nearest reachable pickup fits every capacity, that assignment is optimal and is returned directly. With capacity conflicts and relatively few distinct starts, vehicles at each start are aggregated as supply and matched by minimum-cost flow over pickup capacities. With many distinct starts, the solver uses column generation with one row per vehicle and an initial set of slots per pickup cell. Hungarian dual prices identify additional available slots that can improve the solution. The final solution is capacity-optimal when no such slots remain, without expanding a task-level matrix. Unreachable pickup cells are skipped, and the grouped path returns a partial matching of maximum reachable size. The task-level matrix is used only when there are fewer tasks than vehicles, with tasks as rows.
 
-实际使用时仍要限制单次快照的规模：车辆数不多于任务数时，分散车队遇到容量冲突会在取货点容量上做逐车列生成，槽位数按需求增长（如 512 辆车分散在 512 个不同格点、待派任务数接近 10,000 时，单次 tick 仍可能明显变慢）；任务数少于车辆数时则走任务级矩阵。生产部署前应按自己的车数与任务数上限做基准。当前回归覆盖 512 车/10,000 任务的共享出口与分散车辆场景（含容量冲突种子）、40 车 6 任务的任务级矩阵场景和容量冲突小场景。
+The task-level solver uses at most min(C, S×R) columns. Its Hungarian stage takes O(R² × min(C, S×R)) time in the worst case, and precomputed cost rows use up to O(S×C) space. With 40 vehicles and six tasks at distinct pickups, it retains at most 36 candidate columns. In a grouped case with 512 vehicles at two exits and 10,000 pending tasks, the solver instead aggregates supply at the two starts and solves over pickup capacities without a task-level matrix.
+
+Snapshot size still affects latency. A dispersed fleet with at least as many tasks as vehicles and conflicting pickup capacities grows the slot set through per-vehicle column generation. A tick can slow down noticeably with 512 vehicles at distinct cells and nearly 10,000 pending tasks. Cases with fewer tasks use the task-level matrix. Benchmark with the fleet and task limits intended for deployment. Current regressions cover 512 vehicles and 10,000 tasks with shared exits and dispersed vehicles, including capacity-conflict seeds, plus the 40-vehicle, six-task matrix path and small capacity-conflict cases.
 
 ```shell
 python -B main.py run --assignment hungarian --planning shortest_path --vehicles 8 --tasks 24 --ticks 3000

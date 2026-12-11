@@ -1,49 +1,51 @@
-# TrafficAware：按当前占用重新规划
+# TrafficAware replanning with current occupancy
 
-类别：planning。选择 ID：`traffic_aware`。
+[简体中文](../../../docs_zh/algorithms/planning/traffic_aware.md)
 
-[返回算法目录](../README.md) · [公共协议与参数规则](../common.md)
+Category `planning`, selection ID `traffic_aware`.
 
-实现和参数声明见 [TrafficAware](../../../algorithms/planning/standard.py)，带惩罚的路径搜索见 [公共寻路函数](../../../algorithms/common.py)。
+[Algorithm index](../README.md) · [Shared protocols and parameters](../common.md)
 
-## 什么时候重新规划
+See the [TrafficAware implementation and parameters](../../../algorithms/planning/standard.py) and the [shared path search](../../../algorithms/common.py).
 
-车辆必须在地图上、有目标，且处于 TO_PICKUP、TO_DROPOFF 或 RETURNING。满足以下任意一项就生成替换计划：
+## When replanning occurs
 
-- 当前计划为空。
-- `wait_ticks >= replan_wait`，连续等待达到阈值。
+The vehicle must be on the map, have a goal, and be in TO_PICKUP, TO_DROPOFF, or RETURNING. It receives a replacement plan when either condition holds.
 
-未达到阈值且已有计划时，保留剩余计划。规划器只提交路线，是否真正移动仍由内核仲裁。
+- The current plan is empty.
+- Consecutive waiting reaches the threshold, `wait_ticks >= replan_wait`.
 
-## 路径代价与启发函数
+An existing plan is kept while the vehicle remains below the threshold. The planner proposes routes and the kernel arbitrates movement.
 
-把其他车辆当前占据的格点加入惩罚表，自己的格点不加占用惩罚。A* 的已走代价 \(g\) 只累计进入的格点数，惩罚只进入启发估计 \(h\)：
+## Path cost and heuristic
+
+Occupied cells belonging to other vehicles enter a penalty table. A* counts entered cells in its accumulated cost \(g\) and adds the occupancy penalty only to the heuristic \(h\).
 
 \[
 \begin{aligned}
-g(n) &= \text{从起点到 } n \text{ 的已走步数} \\
+g(n) &= \text{steps from the origin to } n \\
 h(n) &= d_{\mathrm{junction}}(n, \text{goal})
       + \operatorname{penalty}(n)
 \end{aligned}
 \]
 
-其中 \(d_{\mathrm{junction}}\) 是当前地图的静态有向最短路距离，被其他车辆占用时 `penalty = occupancy_penalty`，其他格点为 0。搜索输出不包含起点的移动步骤。
+Here \(d_{\mathrm{junction}}\) is the static directed shortest-path distance on the current map. Cells occupied by other vehicles receive `occupancy_penalty` and all other cells receive zero. The output contains movement steps excluding the origin.
 
-占用惩罚使被占格点的 \(h\) 变大、延迟其展开，从而允许路线为避开当前占用而绕行；`occupancy_penalty` 越大，可接受的绕行步数越多。惩罚不是禁止通行，占用格点仍可作为候选路径的一部分。静态距离只用于启发排序，不改变 \(g\) 的步数口径和路线可行性。
+The penalty delays expansion of occupied cells, which allows detours. Larger values make longer detours acceptable. Occupied cells remain legal candidates. The static distance orders heuristic exploration while preserving the step count in \(g\) and the route's movement rules.
 
-## 参数
+## Parameters
 
-| 参数 | 类型 | 默认值 | 允许范围 | 作用 |
+| Parameter | Type | Default | Range | Effect |
 | --- | --- | ---: | --- | --- |
-| `replan_wait` | int | 1 | 1–10000 | 连续等待达到多少 tick 后重新规划；1 表示每个等待 tick 都重规划 |
-| `occupancy_penalty` | float | 24.0 | 0–1000 | 其他车辆当前格点只加入 A* 启发估计 h 的惩罚 |
+| `replan_wait` | int | 1 | 1–10000 | Consecutive waiting ticks before replanning. A value of 1 replans after every waiting tick |
+| `occupancy_penalty` | float | 24.0 | 0–1000 | Penalty added to the A* heuristic for cells currently occupied by other vehicles |
 
-参数解析、错误回退和应用方式见 [公共规则](../common.md#可配置参数)。惩罚为 0 时搜索退化为静态最短路，但持续等待触发重新规划的行为仍保留。
+See the [shared parameter rules](../common.md#configurable-parameters) for parsing, fallback, and configuration. A zero penalty gives static shortest-path search while retaining the wait-based replanning trigger.
 
-## 状态与边界
+## State and scope
 
-没有跨 tick 的路线缓存。每次需要重规划时，从当前快照重新构造惩罚并搜索。
+There is no cross-tick route cache. Each replan rebuilds the penalties from the current snapshot.
 
-惩罚只反映当前占用，没有预测车辆下一步位置，也没有多车未来预约表。多车可能同时选择相同路线；持续等待还可能导致反复规划。该方法改善路线选择的依据，但不保证任意负载下无死锁或最短完成时间。
+Current occupancy is the only traffic input. Future positions and reservations are outside the model. Vehicles can select the same route, and prolonged waits can cause repeated replanning. Completion time and freedom from deadlock depend on the workload.
 
-不可达目标会由公共寻路函数显式抛出异常，并报告起终点 ID；已经到达目标才返回空路线。HTTP 世界进入失败状态，批量作业记录错误。默认参数在默认地图、`road_greedy` 分配、1000 任务和 3000 tick 预算的离线对比中选取；其他布局、车数或预算下不保证仍是合适默认值。
+The shared path search reports unreachable goals with both endpoint IDs. In normal planning with both endpoints present, an empty route indicates arrival. HTTP worlds enter a failed state on an unreachable goal, and batch jobs record the error. The defaults came from offline comparisons using the default map, `road_greedy`, 1,000 tasks, and a 3,000-tick budget. Suitable values can vary with layout, fleet size, and budget.

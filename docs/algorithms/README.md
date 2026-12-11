@@ -1,28 +1,35 @@
-# 算法文档
+# Algorithm documentation
 
-[公共协议与开发](common.md) 说明所有算法共享的接口、插件发现、只读输入、提案校验、参数配置、运行时隔离与开发示例。每个内置算法的选择规则、状态、参数和适用边界放在独立文档中。
+[简体中文](../../docs_zh/algorithms/README.md)
 
-## 公共内容
+[Shared protocols and development](common.md) covers interfaces, plugin discovery, read-only inputs, proposal validation, parameter configuration, runtime isolation, and development examples. Each built-in algorithm has its own page describing its selection rules, state, parameters, and limitations.
 
-- [公共协议与开发](common.md)
-- [框架架构与状态边界](../architecture.md)
-- [HTTP API 与批量执行](../api.md)
-- [测试用例与验证方式](../testing.md)
+## Shared documentation
 
-## 任务分配 Assignment
+- [Shared protocols and development](common.md)
+- [Framework architecture and state boundaries](../architecture.md)
+- [HTTP API and batch execution](../api.md)
+- [Test cases and verification](../testing.md)
 
-| 选择 ID | 文档 | 核心规则 |
+## Task assignment
+
+| ID | Documentation | Behavior |
 | --- | --- | --- |
-| `fifo` | [FIFO](assignment/fifo.md) | 按车辆 ID、任务发布时间和任务 ID 配对 |
-| `road_greedy` | [RoadGreedy](assignment/road_greedy.md) | 按有向取货距离贪心匹配，用分组和最小堆维护候选 |
-| `hungarian` | [匈牙利算法](assignment/hungarian.md) | 先最大化可达配对数，再最小化总取货距离 |
+| `fifo` | [FIFO](assignment/fifo.md) | Pairs by vehicle ID, task release tick, and task ID |
+| `road_greedy` | [RoadGreedy](assignment/road_greedy.md) | Greedily matches by directed pickup distance, using groups and a min-heap to manage candidates |
+| `hungarian` | [Hungarian algorithm](assignment/hungarian.md) | Maximizes reachable matches, then minimizes total pickup distance |
 
-## 移动规划 Planning
+## Movement planning
 
-| 选择 ID | 文档 | 核心规则 |
+| ID | Documentation | Behavior |
 | --- | --- | --- |
-| `shortest_path` | [ShortestPath](planning/shortest_path.md) | 计划为空时生成有向最短路线 |
-| `traffic_aware` | [TrafficAware](planning/traffic_aware.md) | 持续等待后，按当前格点占用惩罚重新规划 |
-| `matrix_routes` | [MatrixRoutes](planning/matrix_routes.md) | 用矩阵值迭代生成候选路线，按距离和占用特征评分，再对全车队做一次移动集合诊断；可选 CUDA tensor 加速 |
+| `shortest_path` | [ShortestPath](planning/shortest_path.md) | Generates a shortest directed route for an empty plan |
+| `traffic_aware` | [TrafficAware](planning/traffic_aware.md) | Replans after consecutive waits using penalties for currently occupied cells |
+| `matrix_routes` | [MatrixRoutes](planning/matrix_routes.md) | Generates candidates by matrix value iteration, scores distance and occupancy, and diagnoses the fleet-wide set of moves. Supports optional CUDA tensor acceleration |
+| `passage_time_astar` | [Full-route PT](planning/passage_time.md) | Reserves roads by their order in the remaining route and prices junction entry and exit directions |
+| `passage_time_next_road` | [Next-road PT](planning/passage_time.md) | Reserves the next road and applies the same directional junction costs |
+| `whca_star` | [WHCA*](planning/mapf.md#whca_star) | Searches a rolling space-time window with priority-ordered reservations |
+| `ecbs` | [ECBS](planning/mapf.md#ecbs) | Resolves conflicts over a rolling window with bounded-suboptimal focal search |
+| `pibt` | [PIBT](planning/mapf.md#pibt) | Coordinates each tick using priority inheritance and backtracking |
 
-新增算法时，在对应分类下增加独立说明，并在本目录更新入口。算法插件可以是单个 Python 文件或文件夹形式，具体发现、声明和校验规则见 [公共协议与开发](common.md)。
+Document new algorithms under their category and add them to this index. Plugins can be Python files or packages. See [Shared protocols and development](common.md) for discovery, declaration, and validation rules.

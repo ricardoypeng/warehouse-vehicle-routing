@@ -1,29 +1,31 @@
-# FIFO：按发布时间分配任务
+# FIFO task assignment by release time
 
-类别：assignment。选择 ID：`fifo`。
+[简体中文](../../../docs_zh/algorithms/assignment/fifo.md)
 
-[返回算法目录](../README.md) · [公共协议与参数规则](../common.md)
+Category `assignment`, selection ID `fifo`.
 
-实现见 [FIFO](../../../algorithms/assignment/standard.py)，任务状态与可接单条件见 [只读接口](../../../framework/backend/contracts.py)。
+[Algorithm index](../README.md) · [Shared protocols and parameters](../common.md)
 
-## 选择规则
+See the [FIFO implementation](../../../algorithms/assignment/standard.py) and the [read-only contracts](../../../framework/backend/contracts.py) for task states and vehicle eligibility.
 
-每次 `assign()` 从当前快照中选出可接单车辆和 pending 任务：
+## Selection rules
 
-1. 可接单车辆按车辆 ID 升序排列。
-2. pending 任务按 `(release_tick, task_id)` 升序排列。
-3. 将两个序列依次配对，返回 `AssignmentUpdates`；数量取两者中的较小值。
+Each `assign()` call selects eligible vehicles and pending tasks from the current snapshot.
 
-可接单意味着车辆没有当前任务，且状态为 PARKED、IDLE 或 RETURNING。正在返回停车区的空闲车辆可以接新任务，已接单车辆不会被抢占。
+1. Sort eligible vehicles by ascending vehicle ID.
+2. Sort pending tasks by ascending `(release_tick, task_id)`.
+3. Pair the two sequences in order and return `AssignmentUpdates`, producing as many pairs as the shorter sequence allows.
 
-例如，可用车辆为 `[V1, V4]`，排序后的任务为 `[T2, T5, T8]`，本次提案为 `V1 → T2`、`V4 → T5`，T8 继续等待。
+A vehicle is eligible when it has no current task and its state is PARKED, IDLE, or RETURNING. An idle vehicle returning to a depot can accept a new task. Vehicles already assigned a task keep that assignment.
 
-## 状态与参数
+For eligible vehicles `[V1, V4]` and sorted tasks `[T2, T5, T8]`, the proposal is `V1 → T2` and `V4 → T5`. T8 stays pending.
 
-没有跨 tick 的算法决策缓存，也没有可配置参数。每次根据当前快照重新配对。任务的最终关联和时间记录由内核在校验提案后更新。
+## State and parameters
 
-## 适用边界
+FIFO computes matches from each snapshot and has no cross-tick decision cache or configurable parameters. The kernel records the final task association and timestamps after validating the proposal.
 
-FIFO 提供确定、直接的分配基线。它不考虑车辆到 pickup 的距离、任务放货点、道路拥堵或出库队列，因此按发布时间排队不等于运输距离最短。
+## Scope
 
-时间戳相同时按任务 ID 排序；车辆也按 ID 排序，所以相同快照的输出顺序确定。
+FIFO is a deterministic assignment baseline. It ignores pickup distance, drop-off locations, congestion, and dispatch queues, so it offers no guarantee of minimum travel distance.
+
+Tied release ticks are ordered by task ID. Vehicles are also sorted by ID, so identical snapshots produce the same output order.

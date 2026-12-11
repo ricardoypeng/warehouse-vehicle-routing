@@ -1,86 +1,90 @@
-# 框架与状态边界
+# Framework architecture and state boundaries
 
-实现入口：[实体模型](../framework/backend/domain.py)、[算法接口](../framework/backend/contracts.py)、[CPU 内核](../framework/backend/cpu/engine.py)。
+[简体中文](../docs_zh/architecture.md)
 
-## 实体与引用
+See the [domain model](../framework/backend/domain.py), [algorithm contracts](../framework/backend/contracts.py), and [CPU kernel](../framework/backend/cpu/engine.py).
 
-- `Map` 持有 `Cell`、`Road` 和停车区对象；格点通过只读 neighbors 引用相邻格点，通过 road 引用单向路。
-- `Vehicle.cell` 引用当前位置，`Vehicle.current_task` 引用当前任务；任务的 assigned_vehicle 反向引用执行车辆。
-- `Task.pickup`、`Task.dropoff` 和计划中的 Cell 都必须是地图持有的原始对象，不能复制或来自其他世界的地图。
-- `World.occupancy[cell_id]` 直接引用占用车辆。格点没有第二份可变 occupant 字段。
-- `MovementPlan` 仅保存 deque[Cell]，没有规划或决策方法。队首是下一步，不包含当前位置；队首等于当前位置表示显式等待一 tick。
-- `Shelf` 与 `AccessPoint` 是静态地图展示对象：货架引用其格点，存取点引用所属货架和真实道路格点；不引入库存状态。
-- `execution_state` 只表示停车、取货途中、取货、放货途中、放货、空闲、返场阶段，由内核维护。
+## Entities and references
 
-地图结构冻结，动态世界分开；可以共享同一 Map，但车辆、任务、占用表和算法状态均应独立。
+- `Map` owns the `Cell`, `Road`, and depot objects. Cells reference adjacent cells through read-only `neighbors` and their one-way road through `road`.
+- `Vehicle.cell` references the current cell and `Vehicle.current_task` the current task. The task's `assigned_vehicle` references its vehicle.
+- `Task.pickup`, `Task.dropoff`, and plan steps use the canonical Cells owned by the world's map.
+- `World.occupancy[cell_id]` references the occupying vehicle directly. Occupancy has a single mutable source of truth.
+- `MovementPlan` holds a `deque[Cell]`. The head is the next step. An ordinary route omits the current cell, while a head equal to the current cell explicitly waits one tick. Planning and decision logic live outside the plan.
+- `Shelf` and `AccessPoint` are static map display entities. A shelf references its cells, and an access point references its parent shelf and the actual road cell. Inventory is outside the simulation.
+- The kernel maintains `execution_state` for parked, en route to pickup, loading, en route to drop-off, unloading, idle, and returning stages.
 
-## 移动提交
+The map structure is frozen and shareable. Each world has independent vehicles, tasks, occupancy, and algorithm state.
 
-内核先验证所有计划更新，全部合法后才安装。算法返回的计划会复制为每辆车独立的剩余步骤队列，避免不同车辆共享可变队列。
+## Movement commits
 
-每 tick 的执行顺序：
+The kernel validates the entire batch of plan updates before installation. Each vehicle receives a separate copy of the proposed step queue.
 
-1. tick 加一，发布任务，分配算法提出匹配，校验后提交。
-2. 空闲无任务车设置返场目标，已经到入口的车入库。
-3. 捕获本 tick 已在装卸的车辆集合。
-4. 规划算法读取只读世界快照，提出替换或清空计划。
-5. 小车读取计划队首；空计划等待。
-6. 仲裁分两段。先结算不需要解决竞争的移动：只被一辆车请求、且目标格为空或由已结算车辆腾出的车先获准，跟车链从空目标格向外整段结算（`_settle_free_moves()`）。再处理竞争格点。竞争格点直接比较规划器提交的完整 `claim_scores`；未提交该车分数的，内核回退到 `junction_wait_weight × 连续等待 tick + junction_position_bonus × 当前是否在路口格`。规划器从快照读取等待和位置状态，自己决定完整分数，内核只比较数值、不解释特征来源。平手取仲裁器输入的第一位；`Engine` 按车辆 ID 升序构造请求，直接调用 `resolve_moves` 时以传入映射的顺序为准。随后拒绝两车交换、沿停止车辆传播阻塞，最后先释放全部获准移动的原格点，再写入目标占用和车辆位置。
-7. 成功移动后出队；显式等待执行后出队；移动被拒绝时不推进计划。
-8. 已在装卸的车消耗服务时间；其他到达目标的车辆开始服务。
-9. 停车区按队列与出车间隔出库。刚出库本 tick 不再移动。
-10. 更新执行反馈、连续无移动计数并检查引用与占用一致性。
+Each tick executes in this order.
 
-服务结束后清空旧计划。卸货完成的任务保留 assigned_vehicle 历史引用，小车 current_task 清空，下一个 tick 才重新分配。取货服务结束后，下一 tick 算法为放货目标更新计划。零服务时间在到达时完成相应状态切换。原地接单时，取货到达时间记录为本次接单的当前 tick；车辆已经位于取货点，因此允许在本 tick 消耗装货服务时间，不将事件时间回拨到上一 tick。
+1. Increment the tick, release tasks, validate the allocator's matches, and commit them.
+2. Set depot goals for taskless idle vehicles and park vehicles already at the entrance.
+3. Record the vehicles already loading or unloading.
+4. Pass a read-only snapshot to the planner and collect proposals to replace or clear plans.
+5. Read the first step of each vehicle's plan. Vehicles with empty plans wait.
+6. Arbitrate in two phases. First, `_settle_free_moves()` accepts uncontested claims on empty cells or cells freed by accepted vehicles, resolving following chains outward from an empty target. Next, compare competing claims using the planner's full `claim_scores`. For vehicles without a score, the kernel uses `junction_wait_weight × consecutive waiting ticks + junction_position_bonus × whether the current cell is a junction`. The planner decides how to score the state it reads, and the kernel compares the numbers directly. Ties go to the first claimant in request order. `Engine` creates requests in vehicle ID order, while a direct `resolve_moves` call uses its input mapping order. The kernel then rejects swaps, propagates blockage from stopped vehicles, releases all approved origins, and writes all approved destinations and vehicle positions.
+7. Consume successful movement or explicit wait steps. A rejected move stays at the head of the plan.
+8. Decrement service time for vehicles already in service. Other vehicles that reach a goal start service.
+9. Dispatch vehicles according to depot queues and intervals. A newly dispatched vehicle moves starting the next tick.
+10. Update movement feedback and the consecutive no-movement counter, then check reference and occupancy consistency.
 
-默认地图包含 29×14 格、48 条单向路、126 个存取点和四角无限停车区。单向道路容量共 216，不包含路口。每 tick 每车最多沿合法有向边前进一步，每格最多一车；允许跟进和长度至少三的合法同步环，禁止两车交换。
+Service completion clears the old plan. A delivered task retains its historical `assigned_vehicle` while the vehicle clears `current_task` and becomes eligible at the next tick. After loading finishes, the planner updates the route to drop-off on the next tick. Zero-duration service transitions immediately on arrival. For a task assigned to a vehicle already at pickup, arrival is recorded at the current assignment tick and loading service can consume time in that tick.
 
-## 只读算法输入
+The default map has 29×14 cells, 48 directed roads, 126 access points, and four unlimited corner depots. Directed road capacity totals 216 cells, excluding junctions. Each vehicle may advance one legal directed edge per tick, and each cell holds at most one vehicle. Following chains and legal simultaneous cycles of length at least three are permitted. Two-vehicle swaps are rejected.
 
-WorldView 含只读映射、不可变 VehicleView/TaskView 和静态地图，不暴露真实 Vehicle/Task。现有计划转为 tuple 供读取，last_results 给出上次请求、实际移动和阻塞原因；每辆车的 `movement_state` 同时记录结构化移动结果（移动、等待、无计划或交通拒绝），其 `is_traffic_blocked` 汇总三种交通拒绝态，规划器应读取该状态而不是解析 reason 字符串。
+## Read-only algorithm input
 
-实际更新只能通过 AssignmentUpdates、PlanUpdates 和内核。Python 只读接口用于防止普通误修改，并不作为不可信代码的安全隔离边界。
+`WorldView` uses read-only mappings, immutable `VehicleView` and `TaskView` objects, and the static map. Plans are exposed as tuples, and `last_results` contains the previous request, actual movement, and reason for blockage. The per-vehicle `movement_state` contains a structured result for movement, waiting, missing plans, or traffic rejection. Its `is_traffic_blocked` flag covers three traffic rejection states and gives planners a stable way to branch on them.
 
-## 统计和结束
+Actual updates go through `AssignmentUpdates`, `PlanUpdates`, and the kernel. The Python read-only interfaces prevent accidental changes. Plugins still require a trusted code boundary.
 
-任务全部卸货完成且全车入库才 finished。仅累计无移动 tick 不证明死锁。连续无移动计数只统计本 tick 移动阶段的在场运输车辆；停车区排队、入库和出库都不影响这些车辆的计数。没有在场运输车辆或至少一辆成功移动时清零。
+## Metrics and completion
 
-道路占用在移动前采样。道路上至少一辆运输阶段车辆未移动，该路增加一个堵塞 tick；主动等待也计入。装卸占用格点但自身不算交通等待。首次出库排队单列，不计主要累计等待；再次出库排队计入。
+A world is finished when all tasks are delivered and every vehicle is parked. Consecutive ticks without movement are counted only for on-map transport vehicles during the move phase. Depot queues, entry, and dispatch do not contribute. The counter resets when no transport vehicles are on the map or at least one moves. This counter alone cannot establish deadlock.
 
-新增评价与容量判据应明确统计口径。批量输出保留 finished、完成任务数、tick、任务 hash 和实际后端，避免用未完成场景宣称更快。
+Road occupancy is sampled before movement. If at least one transport vehicle on a road fails to move, the road accrues a congestion tick, including planned waits. Loading or unloading occupies a cell without counting that vehicle as traffic waiting. Initial dispatch queueing is recorded separately from cumulative wait. Subsequent dispatch queues contribute to cumulative wait.
 
-## CPU / CUDA
+Define the measurement scope for new metrics and capacity criteria. Batch output includes `finished`, completed tasks, ticks, task hash, and the effective backend. Use completion status when comparing execution times.
 
-[CPU 计算接口](../framework/backend/cpu/compute.py) 与 [CUDA 计算接口](../framework/backend/cuda/compute.py) 提供相同 score 操作。CUDA 可用时执行 float64 矩阵评分；不可用或运行出错后转 CPU。结果状态始终报告 requested、effective 和 fallback_reason。
+## CPU and CUDA
 
-[计算后端协议](../framework/backend/contracts.py) 定义 ComputeBackend 的 validate、score、info、设备元数据和可选的 `tensor_entry()`。算法与内核依赖该协议，具体实现无需继承 CPUBackend；后端工厂负责选择 CPU 或 CUDA 实现。`tensor_entry()` 只把 tensor runtime 与设备分发给算法，路由和矩阵求解仍由算法自己实现；CPU 后端返回 None，CUDA 后端只在实际设备为 cuda 时返回入口。MatrixRoutes 未获得外部后端时仍创建默认 CPU 评分器。
+The [CPU compute interface](../framework/backend/cpu/compute.py) and [CUDA compute interface](../framework/backend/cuda/compute.py) provide the same scoring operation. Available CUDA runs float64 matrix scoring and falls back to CPU on startup or runtime failure. Status always includes `requested`, `effective`, and `fallback_reason`.
 
-参数解析报告由 Registry 根据原始输入生成，在构造 Engine 时传入，保留被忽略参数和默认值回退的原因。直接构造 Engine 而未提供报告时，parameter_report 为 None，表示没有注册器解析上下文；不能仅凭最终配置恢复原始调整记录。
+The [compute backend protocol](../framework/backend/contracts.py) specifies validation, scoring, backend information, device metadata, and optional `tensor_entry()`. The kernel and algorithms depend on the protocol, and the factory selects a concrete backend. Implementations need no inheritance from CPUBackend. `tensor_entry()` supplies a runtime and device for algorithm-owned routing and matrix solving. CPU returns `None`. CUDA supplies the entry only on an effective CUDA device. MatrixRoutes creates a default CPU scorer if it has no external backend.
 
-当前不是 GPU 仿真器，不能以评分加速代替端到端加速结论。未来新增 CUDA 操作必须先提供 CPU 语义和一致性测试。
+The registry builds a parameter parsing report from the original input and passes it into the engine, preserving reasons for ignored keys and default fallbacks. An engine constructed directly without a report has `parameter_report=None`. The final configuration alone cannot reconstruct the parse history.
 
-## 载货与展示数据
+Simulation runs on the CPU with optional accelerated compute operations. Measure end-to-end performance independently of scoring performance. New CUDA operations require CPU semantics and consistency tests.
 
-Vehicle.is_loaded 和 cargo_state 由当前任务与执行阶段推导，不另存一份可能失步的载货标志。取货服务中为空载，服务结束进入 to_dropoff 后载货，dropoff 卸货服务中仍载货，卸货完成后空载。Task 的历史 cargo_state 在完成后固定为 delivered，不随执行车辆的新任务改变。
+## Cargo and display data
 
-静态地图输出货架范围、货架编号和存取点编号；动态快照输出载货状态、服务剩余时间、实际剩余计划、停车区数量及任务时间记录。前端使用这些真实状态绘制，不用随机或装饰性货物标记。
+`Vehicle.is_loaded` and `cargo_state` are derived from the current task and execution stage. A vehicle is empty during pickup service, loaded on entering `to_dropoff` and during `dropoff` service, and empty again after unloading. The completed task keeps its historical cargo state `delivered` even if the vehicle takes a new task.
 
-批量步进在请求范围内聚合所有事件，并通过 `event_records` 保留原始 tick；只生成一次最终状态快照，不丢弃中间事件。命令行无界面运行仍只在结束时序列化状态。
+Static map output contains shelf extents, shelf IDs, and access point IDs. Dynamic snapshots contain cargo states, remaining service times and plan steps, depot counts, and task timestamps. The frontend draws from these actual values.
 
-## 运行时隔离与恢复
+Batch steps aggregate all events and preserve their original ticks in `event_records`. Only the final state snapshot is generated. Headless CLI runs serialize state at the end.
 
-[ProcessEngine](../framework/process_engine.py) 让一个独立 spawn 进程持有完整世界、canonical 实体和算法实例。HTTP、run 和 batch 均通过它执行；直接构造 CPU Engine 属于同步底层接口。
+## Runtime isolation and recovery
 
-默认 30 秒没有完成 tick 的进展报告时，控制器终止并回收 worker。启动初始化也有相同期限。长批次定期报告已完成 tick，持续推进不会因总耗时超过期限而被误杀。`--runtime-timeout` 可调整期限。
+[ProcessEngine](../framework/process_engine.py) owns a complete world, its canonical entities, and its algorithm instances in a dedicated spawn process. HTTP, run, and batch use it. Direct construction of a CPU Engine provides the synchronous lower-level interface.
 
-失败后 HTTP 保留最后一次完整返回的快照及失败原因，后续步进返回 409；重置会创建新 worker。删除、重置及关闭服务会回收原 worker。首个世界选择与快照构建受管理锁保护，快照和步进受会话锁保护；取得锁后会重新检查指定世界是否仍有效。其他页面替换世界后，旧页面收到 404 会重新连接第一个世界。
+The controller terminates and reaps a worker after 30 seconds without a report of a completed tick by default. The same limit applies to initialization. Long batches regularly report progress, so a progressing batch can run longer than this threshold. Set `--runtime-timeout` to change it.
 
-TaskView 为不可变快照，未变化任务可复用对象；状态或关联改变时生成新对象。车辆和占用映射分别构建；任务映射在没有变化时可复用，有变化时复制后替换条目，旧快照不会观察到后续更新。HTTP 当前仍返回完整任务列表，大场景网络和渲染开销需单独衡量。
+On failure, HTTP keeps the last complete snapshot and failure reason, and later steps return 409. Reset creates a new worker. Deletion, reset, and shutdown reap old workers. A management lock protects first-world selection and snapshot creation, and a session lock protects snapshots and steps. The requested world is revalidated after lock acquisition. When another tab replaces the world, a stale tab receiving 404 reconnects to the first world.
 
-## 通用工具
+Unchanged immutable task views can be reused. State or association changes create new task views. Vehicle and occupancy mappings are built separately. The task mapping is reused when unchanged and cloned before changed entries are replaced, preserving old snapshots. HTTP returns the full task list, so network and rendering costs need separate measurement for large scenarios.
 
-[framework/utils](../framework/utils/) 保存框架与算法共同使用的基础工具：[图搜索与有界距离缓存](../framework/utils/graph.py)、[静态路口距离与路线展开](../framework/utils/junction.py) 和 [任务指纹](../framework/utils/fingerprint.py)。内核从此处导入通用工具，不依赖算法包。算法侧的 [兼容导出](../algorithms/common.py) 保留已有 `path`、`distances_to` 导入方式。具体的任务分组、候选堆、路线多样性和评分规则仍属于各算法；MatrixRoutes 自建压缩路口图和私有 min-plus 距离矩阵，不读写共享路口缓存的距离表。静态路口缓存按地图共享 V×V 距离表和路线展开表，表行用紧凑数组存储，规划器只读取 `distance()`；`route()` 保留给需要完整路线的调用方和测试，当前内置规划器不使用。两张表合计 12·V² 字节加行开销，规模由场景 rows/columns 上界限定，最大布局约 5.2 MiB/地图；按最大会话数同时驻留时额外内存上限约 670 MiB，不参与可调预算配置。MatrixRoutes 不写入这两张共享表，而是每个实例自建压缩路口图和私有 V×V 距离矩阵（最大布局约 3.5 MiB/实例），这部分实例内存不计入上面的共享缓存上界。表在首次规划查询时懒构建，`serve`/`run` 的首个 tick 会计入一次性建表成本；基准与比较工具在初始化阶段预构建。
+## Shared utilities
 
-每 tick 分配前扫描任务并复用未变化的不可变 TaskView；规划阶段复用这份任务映射，只对本次分配改变的任务复制映射并更新条目。车辆位置、执行状态和计划重新快照，以包含分配与出入库变化。旧任务映射与旧快照不会被修改。每 tick 保留完整不变量检查，性能优化应先测量快照、检查和寻路的开销，保持旧快照的独立性与批量提案校验语义。
+[framework/utils](../framework/utils/) contains [graph search and bounded distance caching](../framework/utils/graph.py), [static junction distances and route expansion](../framework/utils/junction.py), and [task fingerprints](../framework/utils/fingerprint.py). The kernel imports these utilities directly. The algorithm [compatibility exports](../algorithms/common.py) preserve existing `path` and `distances_to` imports. Task grouping, candidate heaps, route diversity, and scoring remain algorithm concerns. MatrixRoutes builds a compressed junction graph and private min-plus distance matrix independently of the shared cache.
 
-框架资源预算和运行默认值统一从 [根配置目录](../config/README.md) 导入。场景 dataclass 继续负责校验和序列化，其默认值和范围来自共享配置。前端通过设置 API 使用相同的场景范围，避免前后端分别写死数值。
+The static junction cache shares V×V distance and route expansion tables per map, with rows in compact arrays. Built-in planners use `distance()`. `route()` is available for callers and tests that need complete routes. The tables use 12·V² bytes plus row overhead, bounded by the scenario row and column limits. The largest map uses about 5.2 MiB, and the upper bound at the maximum number of resident sessions is about 670 MiB of extra memory outside configurable budgets. MatrixRoutes' separate private V×V matrix can consume about 3.5 MiB per maximum-map instance, outside the shared cache bound. Tables are built lazily on the first planning query, so `serve` and `run` incur this one-time cost in their first tick. Benchmarks and comparison tools build them during initialization.
+
+Each tick scans tasks before assignment and reuses unchanged immutable task views. Planning reuses that mapping, cloning it and replacing entries only if assignments have changed tasks. Vehicle positions, execution stages, and plans are snapped again to incorporate assignment and depot transitions. Older snapshots stay independent. Every tick still checks all invariants. Measure snapshot, validation, and routing costs before optimizing, preserving snapshot isolation and atomic proposal validation.
+
+The framework imports resource budgets and runtime defaults from the [root configuration directory](../config/README.md). Scenario dataclasses handle validation and serialization using its defaults and bounds. The settings API supplies the same scenario bounds to the frontend.
