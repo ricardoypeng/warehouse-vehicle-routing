@@ -10,6 +10,7 @@ node_modules/
 *.pdf
 *.zip
 .DS_Store
+/.vscode/
 
 # Local development constraints
 /AGENTS.md
